@@ -74,7 +74,7 @@ GET https://www.uipicks.top/api/sources?scene=search&output=reference&limit=5
 
 允许 q、site、material、scene、platform、framework、output、method、limit、offset、format、scope。参数 ID 见以下标签；不是自然语言视觉相似度搜索，不要把整段需求塞进 q。limit 为 1–50，跟随响应 next 翻页。组合筛选必须同时满足同一路径的同一个 scopes 范围，不能跨路径拼接免费预览与代码能力。
 
-- materials：websites=网站案例；screens=界面截图；components=UI 组件；blocks=页面区块；templates=页面模板；flows=用户流程；motion=交互动效；icons=图标；palettes=配色；prompts=提示词与设计说明；tools=设计工具；illustrations=插画
+- materials：websites=网站案例；screens=界面截图；components=UI 组件；blocks=页面区块；templates=页面模板；flows=用户流程；motion=交互动效；icons=图标；palettes=配色；prompts=提示词与设计说明；tools=设计工具；illustrations=插画；presentations=演示文稿
 - scenes：hero=首屏 Hero；pricing=定价；authentication=登录注册；onboarding=新手引导；dashboard=管理后台；navigation=导航菜单；footer=页脚；forms=表单；cards=卡片；carousel=轮播；background=背景；text-effects=文字效果；feedback=反馈状态；search=搜索；portfolio=作品集；ecommerce=电商；branding=品牌
 - platforms：web=Web 网页；ios=iOS；android=Android；macos=macOS
 - frameworks：react=React / Next.js；vue=Vue；svelte=Svelte；html=HTML / CSS / JavaScript；swiftui=SwiftUI；react-native=React Native；webcomponents=Web Components；threejs=Three.js
