@@ -157,22 +157,157 @@ function validateReport(input) {
   } else if (challengeSearches.length || challengeCandidates.length || challenge.outcome!=='not-performed') issue('challenge','challenge','未完成补查不得填写完成结论');
   if (['no-better-found','scope-exhausted'].includes(scope.stopReason) && challenge.status!=='completed') issue('stop-reason','scope.stopReason','未完成补查不能声称已比较完或未找到更好的');
   if (challenge.status!=='completed' || gaps.length || ['budget-reached','access-limited'].includes(scope.stopReason)) warn('coverage-limited','覆盖存在缺口，请在交付摘要披露补查、预算或访问限制。');
+  let visualPool;
+  if (scope.visualPool !== undefined) {
+    const pool = scope.visualPool || {};
+    if (recommendedIds.size && challenge.status !== 'completed') {
+      const attempted = searches.some(search => search?.round === 'challenge' && search.status === 'blocked');
+      if (!attempted || !gaps.length || !['access-limited','budget-reached'].includes(scope.stopReason))
+        issue('first-search-depth','challenge','首次精选前须主动换路径补查；补查受阻时记录实际尝试、停止原因和缺口');
+    }
+    const works = new Set(), originals = new Set(), qualifying = new Set(), links = new Set();
+    const resultSets = new Map();
+    const qualifiedBySource = new Map();
+    let raw = 0;
+    for (const search of searches) {
+      if (!search || search.resultUrls === undefined) continue;
+      const found = strings(search.resultUrls, 'searches.resultUrls').map(value => url(value, 'searches.resultUrls'));
+      if (search.status !== 'ok' && found.length) issue('visual-pool','searches.resultUrls','失败路径不能计入已见结果');
+      raw += found.length;
+      resultSets.set(search.id, new Set(found));
+      for (const link of found) if (link) links.add(link);
+    }
+    const noAccessibleResults = !candidates.length && scope.stopReason === 'access-limited' &&
+      gaps.length > 0 && searches.every(search => search?.status === 'blocked');
+    if (!resultSets.size && !noAccessibleResults) issue('visual-pool','searches','记录实际作品列表的 resultUrls，零命中填空数组');
+    const visualConditions = conditions.filter(item => item?.kind === 'visual');
+    if (!visualConditions.length) issue('visual-pool','request.hardConditions','看图比较需要可观察的入选条件');
+    for (const candidate of candidates.filter(object)) {
+      const review = candidate.visualReview;
+      if (!review) {
+        if (candidate.decision === 'recommend' || candidate.evidence?.some(e => e?.kind === 'image'))
+          issue('visual-pool','candidates.visualReview','有画面证据的作品需登记核图层级和同款设计标识');
+        continue;
+      }
+      const evidence = candidate.evidence?.find(e => e?.id === review.imageId && e.kind === 'image');
+      const discovered = url(review.resultUrl || candidate.canonicalUrl, 'visualReview.resultUrl');
+      if (!evidence || !text(review.designKey) || !['thumbnail','original'].includes(review.level) ||
+          !resultSets.get(candidate.searchId)?.has(discovered)) {
+        issue('visual-pool','candidates.visualReview','核图记录须关联本次检索的作品链接、本作品图片、同款设计标识和查看层级');
+        continue;
+      }
+      works.add(review.designKey);
+      if (candidate.decision === 'recommend' && (review.level !== 'original' || !candidate.displayEvidenceIds?.includes(review.imageId)))
+        issue('visual-pool','candidates.visualReview','深查推荐需要交付已放大核对的画面');
+      if (review.level !== 'original') continue;
+      originals.add(review.designKey);
+      const reviewedImages = new Set([review.imageId]);
+      if (review.supportingImageIds !== undefined) {
+        for (const id of strings(review.supportingImageIds, 'visualReview.supportingImageIds')) {
+          if (!candidate.evidence.some(item => item?.id === id && item.kind === 'image')) {
+            issue('visual-pool','visualReview.supportingImageIds','配套状态图须引用实际核对的本作品图片');
+          } else {
+            reviewedImages.add(id);
+          }
+        }
+      }
+      const passed = visualConditions.every(condition => candidate.checks?.some(check =>
+        check?.conditionId === condition.id && check.status === 'pass' &&
+        check.evidenceIds?.some(id => reviewedImages.has(id))));
+      if (candidate.decision === 'recommend' && !passed)
+        issue('visual-pool','candidates.visualReview','每项视觉条件须能对应已核对的主图或配套状态图');
+      const allPassed = conditions.every(condition => candidate.checks?.some(check =>
+        check?.conditionId === condition?.id && check.status === 'pass'));
+      if (passed && allPassed && ['alternative','recommend'].includes(candidate.decision)) {
+        qualifying.add(review.designKey);
+        if (!qualifiedBySource.has(candidate.sourceId)) qualifiedBySource.set(candidate.sourceId, new Set());
+        qualifiedBySource.get(candidate.sourceId).add(review.designKey);
+      }
+    }
+    if (!Number.isInteger(pool.target) || pool.target < 1) issue('visual-pool','scope.visualPool.target','填写本次希望放大核对的不同设计数量');
+    visualPool = {resultRows:raw,distinctUrls:links.size,viewedDesigns:works.size,originalDesigns:originals.size,qualifiedDesigns:qualifying.size,
+      qualifiedBySource:Object.fromEntries([...qualifiedBySource].map(([id, designs]) => [id, designs.size]))};
+    if (originals.size < pool.target) {
+      if (!text(pool.shortfall)) issue('visual-pool','scope.visualPool.shortfall','未达到本次核图目标，需说明具体缺口');
+      warn('visual-pool-shortfall','实际放大查看的不同设计少于本次目标');
+    }
+  }
   const sources=new Set(searches.filter(item=>object(item)&&item.status==='ok'&&text(item.sourceId)).map(item=>item.sourceId)).size;
-  if (sources<3 || candidates.length<12) warn('below-target','未达到默认 3 个来源、约 12 个候选的覆盖目标；数量不是质量保证，不凑数。');
+  if (sources<3) warn('below-target','成功检索的来源不足三个，交付时说明实际覆盖和限制。');
   if (!recommendations.length) warn('no-recommendations','当前没有可交付主推荐，请说明需求或工具缺口。');
-  return {valid:errors.length===0,errors,warnings,counts:{sources,searches:searches.length,candidates:candidates.length,viewedCandidates,recommendations:recommendations.length},
+  return {valid:errors.length===0,errors,warnings,...(visualPool ? {visualPool} : {}),counts:{sources,searches:searches.length,candidates:candidates.length,viewedCandidates,recommendations:recommendations.length},
     limitations:['结构与关联校验，不验证图片内容、工具记录真实性或全网最优。','需求是否完整、审美和排序质量仍需实际看图与人工任务评测。']};
+}
+
+// Compare the claimed review universe against the actual snapshot used for this task.
+function validateCoverage(report, profiles) {
+  const eligibleIds=new Set(profiles.sources.filter(s=>s.eligible===true).map(s=>s.id));
+  const coverage=report.coverage, errors=[], counts={}, seen=new Set();
+  const add=message=>errors.push({code:'source-coverage',path:'coverage',message});
+  if (!coverage || !Array.isArray(coverage.rows)) {
+    add('缺少逐来源覆盖清单'); return {errors,counts};
+  }
+  if (!eligibleIds.size || coverage.checkedAt!==profiles.checkedAt) add('来源快照日期或可用来源集合不匹配');
+  if (!['sampled','exhausted-in-scope'].includes(coverage.conclusion)) add('需写明抽样或范围内穷尽');
+  const statuses=['outside-task','pending','source-opened','case-reviewed','access-limited'];
+  const searches=new Map((report.searches || []).map(s=>[s.id,s]));
+  const candidates=new Map((report.candidates || []).map(c=>[c.id,c]));
+  const text=value=>typeof value==='string' && value.trim().length>0;
+  const refs=(value, id)=>{
+    if (value===undefined) return [];
+    if (!Array.isArray(value) || value.some(v=>!text(v)) || new Set(value).size!==value.length) {
+      add('证据列表无效或有重复：'+id); return [];
+    }
+    return value;
+  };
+  for (const row of coverage.rows) {
+    if (!row || typeof row!=='object') {add('无效来源记录');continue;}
+    if (!eligibleIds.has(row.id) || seen.has(row.id)) add('来源重复或不属于目录：'+row.id);
+    seen.add(row.id);
+    if (!statuses.includes(row.status) || !text(row.reason)) add('缺少有效状态或原因：'+row.id);
+    counts[row.status]=(counts[row.status] || 0)+1;
+    const searchIds=refs(row.searchIds,row.id), caseIds=refs(row.caseIds,row.id);
+    const visited=['case-reviewed','source-opened','access-limited'].includes(row.status);
+    if (searchIds.some(id=>searches.get(id)?.sourceId!==row.id) || caseIds.some(id=>candidates.get(id)?.sourceId!==row.id)) add('跨站或无效的证据引用：'+row.id);
+    for (const [id,search] of searches) if (search.sourceId===row.id && !searchIds.includes(id)) add('遗漏实际查找：'+id);
+    for (const [id,candidate] of candidates) if (candidate.sourceId===row.id && !caseIds.includes(id)) add('遗漏实际候选：'+id);
+    if (visited!==Boolean(searchIds.length)) add('来源状态与实际查找不符：'+row.id);
+    const viewed=caseIds.some(id=>candidates.get(id)?.evidence?.some(e=>e.kind==='image'));
+    if (row.status==='case-reviewed' && !viewed) add('已看具体画面需要图片证据：'+row.id);
+    if (viewed && !['case-reviewed','access-limited'].includes(row.status)) add('有画面观察却被归为未看：'+row.id);
+    if (coverage.conclusion==='exhausted-in-scope' && row.status!=='outside-task' &&
+        (!['case-reviewed','source-opened'].includes(row.status) || row.pagination!=='exhausted' || !text(row.stopEvidence))) add('有未查来源或分页未穷尽：'+row.id);
+  }
+  for (const id of eligibleIds) if (!seen.has(id)) add('遗漏目录来源：'+id);
+  if (coverage.conclusion==='exhausted-in-scope' &&
+      (report.challenge?.status!=='completed' || !report.searches?.some(s=>eligibleIds.has(s.sourceId) && s.status==='ok'))) add('缺少库内实际检索或独立补查记录');
+  if ((coverage.conclusion==='exhausted-in-scope') !== (report.scope?.stopReason==='scope-exhausted')) add('覆盖结论与停止原因不一致');
+  return {errors,counts};
 }
 
 if (require.main===module) {
   let result;
   try {
-    if (process.argv.length!==3) throw new Error('用法：node validate-report.cjs /绝对路径/report.json');
-    const fs=require('node:fs'), file=process.argv[2];
+    const args=process.argv.slice(2);
+    const requirePool=args.at(-1)==='--visual-pool';
+    if(requirePool) args.pop();
+    const coverageMode=args.length===3 && args[1]==='--coverage';
+    if (args.length!==1 && !coverageMode) throw new Error('用法：node validate-report.cjs report.json [--coverage profiles.json] [--visual-pool]');
+    const fs=require('node:fs'), file=args[0];
     if (fs.statSync(file).size>2*1024*1024) throw new Error('记录超过 2 MiB，请保留本次必要证据。');
-    result=validateReport(JSON.parse(fs.readFileSync(file,'utf8')));
+    const report=JSON.parse(fs.readFileSync(file,'utf8'));
+    result=validateReport(report);
+    if(requirePool && !result.visualPool) {
+      result.errors.push({code:'visual-pool',path:'scope.visualPool',message:'本次深查缺少作品池记录'});
+      result.valid=false;
+    }
+    if(coverageMode){
+      const snapshot=JSON.parse(fs.readFileSync(args[2],'utf8'));
+      const coverage=validateCoverage(report,snapshot);
+      result.errors.push(...coverage.errors);result.valid=result.errors.length===0;result.sourceCoverage=coverage.counts;
+    }
   } catch (error) {result={valid:false,errors:[{code:'input',path:'$',message:error instanceof SyntaxError?'JSON 格式无效。':error.message}]};}
   process.stdout.write(JSON.stringify(result,null,2)+'\n');
   if (!result.valid) process.exitCode=1;
 }
-module.exports={validateReport};
+module.exports={validateReport,validateCoverage};

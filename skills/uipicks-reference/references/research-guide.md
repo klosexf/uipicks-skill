@@ -59,7 +59,7 @@
 ## 综合查找流程
 
 1. 保留用户原话，按“需求约束与入选门槛”固定对象、平台、状态、必须可见内容、排除项与交付条件；每项标明原话依据或已披露的推断，硬条件与风格偏好分开。缺少关键背景时只补充无法合理推断的信息。
-2. 按已核验标签选择约 3–5 个独立来源，目标初筛约 12 个候选，再推荐 3–5 个；优先质量，数量是目标，不为凑数补未知或不合适的案例。
+2. 首次查找具体页面、组件或动效即深入收录站；用多个相关来源和不同查询建立比较范围。常见题材来源充足时，目标是放大核对约 50 个独立设计。交付数量另计。偏好问题用于调整排序，首次交付前主动换来源、词或变体补查。
 3. 按类型、场景、中英文同义词或相邻分类多路查找，同时读取公开预览图和原站分类、详情、变体、公开分页或页面数据，不能只看首页首屏或最先返回的几张图。保留真实查询路径、候选、证据与淘汰原因；同一原始案例去重，保留用户的平台、免费和匿名等硬条件。
 4. 每个最终候选都继续访问原始案例页；聚合站有作者官网、Source、Demo、Live Preview 或公开仓库链接时追到实际来源。新发现路径逐条核对免费匿名范围，不继承聚合站的访问权限。
 5. 有浏览器时打开入选组件的原站实际演示，查看与任务相关的输入、展开、结果、空状态、键盘或窄屏表现。缺少工具或访问失败时说明限制，静态图不能证明交互已验证。
@@ -72,11 +72,11 @@
 
 GET https://www.uipicks.top/api/sources?scene=search&output=reference&limit=5
 
-允许 q、site、material、scene、platform、framework、output、method、limit、offset、format、scope。参数 ID 见以下标签；不是自然语言视觉相似度搜索，不要把整段需求塞进 q。limit 为 1–50，跟随响应 next 翻页。组合筛选必须同时满足同一路径的同一个 scopes 范围，不能跨路径拼接免费预览与代码能力。
+允许 q、site、material、scene、platform、framework、output、method、limit、offset、format、scope。参数 ID 见以下标签；可用完整站名、域名或动作与对象短句查询。简介命中用于发现网站，具体作品仍须进入原站核对。limit 为 1–50，跟随响应 next 翻页。组合筛选必须同时满足同一路径的同一个 scopes 范围，不能跨路径拼接免费预览与代码能力。
 
 - materials：websites=网站案例；screens=界面截图；components=UI 组件；blocks=页面区块；templates=页面模板；flows=用户流程；motion=交互动效；icons=图标；palettes=配色；prompts=提示词与设计说明；tools=设计工具；illustrations=插画；presentations=演示文稿
 - scenes：hero=首屏 Hero；pricing=定价；authentication=登录注册；onboarding=新手引导；dashboard=管理后台；navigation=导航菜单；footer=页脚；forms=表单；cards=卡片；carousel=轮播；background=背景；text-effects=文字效果；feedback=反馈状态；search=搜索；portfolio=作品集；ecommerce=电商；branding=品牌
-- platforms：web=Web 网页；ios=iOS；android=Android；macos=macOS
+- platforms：web=Web 网页；ios=iOS；android=Android；macos=macOS；watchos=watchOS；windows=Windows；linux=Linux
 - frameworks：react=React / Next.js；vue=Vue；svelte=Svelte；html=HTML / CSS / JavaScript；swiftui=SwiftUI；react-native=React Native；webcomponents=Web Components；threejs=Three.js
 - outputs：reference=视觉参考；code=公开代码；prompt=公开提示词；figma=Figma 文件；svg=SVG；video=视频演示；tool=设计工具
 - methods：html=公开 HTML；sitemap=站点地图；public-json=公开 JSON；public-data=公开页面数据（JSON / JS）；repository=公开仓库；feed=RSS / Atom；search-page=公开搜索页；browser=浏览器查看
@@ -87,7 +87,7 @@ GET https://www.uipicks.top/api/sources?scene=search&output=reference&limit=5
 
 ## 查找记录与交付校验
 
-查找前保留用户原话；从原话拆出硬条件与偏好，每项标明依据。明确的条件直接执行，只有会改变结果的歧义才追问。自己的推断同时列入 assumptions，不得把风格偏好改成硬条件；“简洁、科技感”等含糊词可用少量不同方向先校准。
+查找前保留用户原话；从原话拆出硬条件与偏好，每项标明依据。明确的条件直接执行，只有会改变结果的歧义才追问。自己的推断同时列入 assumptions，不得把风格偏好改成硬条件；遇到“简洁、科技感”等含糊词时，先深入合理的不同方向，用已核验的代表样例校准。
 
 使用[空模板](https://www.uipicks.top/skills/uipicks-reference/references/report-template.json)生成本次任务的 JSON 记录，放在任务工作目录，不上传 UIPicks、不写入 Skill 安装目录。模板尚未填写，不能直接交付或声称校验通过。不能写文件时提供结构化记录，不虚报已保存。
 
@@ -126,14 +126,14 @@ GET https://www.uipicks.top/api/sources?scene=search&output=reference&limit=5
 - stopReason=no-better-found：已完成补查，最后一轮没有足以替换的候选；在 stopDetail 说明最后一轮与整个补查阶段的区别。这是停止启发式，不是不存在更好案例的证明。
 - stopReason=budget-reached/access-limited：明确时间、工具或访问缺口；允许给出已核验的部分结果。补查未完成时不得声称完成；完成一轮后预算耗尽可如实保留已完成记录。
 
-约 3–5 个来源、12 个候选只是覆盖目标。实际数量从记录派生，不能写计划数量；不为达标凑重复案例，也不把一次未发现新结果当作最优保证。
+首次找具体参考即执行深查，先进入收录站里的具体作品，再换来源、词、变体或分页补查。常见题材资源充足时以核对约 50 个独立设计为起点。只推荐 3 件时仍应充分比较，实际稀缺或访问受限时记录尝试、所得与缺口。偏好可在检索中校准。
 
 ### 执行与摘要
 
 安装包自带 [只读校验脚本](https://www.uipicks.top/skills/uipicks-reference/scripts/validate-report.cjs)。有 Node.js 时执行：
 
 ```sh
-node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
+node <Skill目录>/scripts/validate-report.cjs <本次记录.json> --coverage <来源快照.json> --visual-pool
 ```
 
 返回 valid=true 仅说明结构及关联通过。修正错误时应补充真实证据、降为待查或删去主推荐，不能补造观察。有警告时把缺口带到交付摘要。无 Node.js 时按同一字段人工核对，标注“未运行程序校验”，不擅自安装运行时。脚本只读传入的 JSON，不联网、不抓图、不验证像素、工具执行真实性、需求是否完整或排序质量。

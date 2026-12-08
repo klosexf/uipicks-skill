@@ -14,6 +14,8 @@
 npx skills add klosexf/uipicks-skill
 ```
 
+也可以从 [UIPicks 官网下载同版 ZIP](https://www.uipicks.top/downloads/uipicks-reference.zip)。首次查找页面、组件或动效就会深入收录站，打开原作或演示，并主动换路径补查。说「给我 3 个」指定的是展示数量。
+
 客户端是否需要重新加载 Skill，以它的实际提示为准。普通聊天网页未必支持本地安装。
 
 ## 使用
@@ -83,6 +85,6 @@ node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
 node --test tests/check-reference-report.cjs
 ```
 
-结构与关联的 36 项回归检查覆盖未知硬条件、错图取证、原站限制、重复案例、伪补查、SPA 路由及无工具降级。测试中的 example.org 和观察内容均为虚构数据，不能冒充实际找图结果。真实任务的人工盲评流程见 [找图质量评测](tests/reference-search-evaluation.md)；没有人工标注时不报告质量提升百分比。
+结构与关联的 回归检查覆盖未知硬条件、错图取证、原站限制、重复案例、伪补查、SPA 路由及无工具降级。测试中的 example.org 和观察内容均为虚构数据，不能冒充实际找图结果。真实任务的人工盲评流程见 [找图质量评测](tests/reference-search-evaluation.md)；没有人工标注时不报告质量提升百分比。
 
 已安装的客户端需要更新本仓库的 Skill 文件，并按客户端要求重新加载；GitHub 更新不会自动替换每个客户端的本地副本。

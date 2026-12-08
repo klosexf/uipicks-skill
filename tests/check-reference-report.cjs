@@ -7,7 +7,7 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const fixture = require('./reference-report-fixture.cjs');
 const script = path.resolve(__dirname, '../skills/uipicks-reference/scripts/validate-report.cjs');
-const {validateReport} = require(script);
+const {validateReport,validateCoverage} = require(script);
 
 test('valid record returns derived counts and does not certify image truth', () => {
   const result = validateReport(fixture());
@@ -127,4 +127,124 @@ test('CLI reads JSON without modifying it, exits nonzero on invalid records', ()
     const broken=spawnSync(process.execPath,[script,file],{encoding:'utf8'});
     assert.equal(broken.status,1);assert.equal(JSON.parse(broken.stdout).valid,false);
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('coverage reconciles the entire snapshot, actual visits and the stopping claim', () => {
+  const snapshot={checkedAt:'2026-12-07',sources:[{id:'gallery',eligible:true},{id:'other',eligible:true}]};
+  const report={scope:{stopReason:'budget-reached'},challenge:{status:'completed'},searches:[{id:'lookup',sourceId:'gallery',status:'ok'}],
+    candidates:[{id:'look',sourceId:'gallery',evidence:[{kind:'image'}]}],coverage:{checkedAt:snapshot.checkedAt,conclusion:'sampled',rows:[
+      {id:'gallery',status:'case-reviewed',reason:'核对原图',searchIds:['lookup'],caseIds:['look']},
+      {id:'other',status:'pending',reason:'还有相关分类待查'}]}};
+  const check=r=>validateCoverage(r,snapshot).errors;
+  assert.deepEqual(check(report),[]);
+  for (const mutate of [r=>r.coverage.rows.pop(), r=>r.coverage.rows.push(r.coverage.rows[0]),
+    r=>{r.coverage.rows[0].caseIds=[];}, r=>{r.coverage.rows[0].status='outside-task';},
+    r=>{r.scope.stopReason='scope-exhausted';}, r=>{r.coverage.conclusion='exhausted-in-scope';r.scope.stopReason='scope-exhausted';}]) {
+    const copy=structuredClone(report);mutate(copy);assert.ok(check(copy).length);
+  }
+});
+
+test('deep visual search separates raw hits, repeated works, thumbnails and verified designs', () => {
+  const r = fixture();
+  const [a, b] = r.candidates;
+  r.scope.visualPool = {target: 2};
+  r.searches[0].resultUrls = [a.canonicalUrl];
+  r.searches[1].resultUrls = [a.canonicalUrl, b.canonicalUrl];
+  a.visualReview = {level:'original', designKey:'layout', imageId:'a-image'};
+  b.visualReview = {level:'thumbnail', designKey:'layout', imageId:'b-image'};
+  assert.equal(validateReport(r).valid, false);
+  r.scope.visualPool.shortfall = '另一项只是相同布局的缩略图';
+  const result = validateReport(r);
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  assert.deepEqual(result.visualPool, {resultRows:3,distinctUrls:2,viewedDesigns:1,originalDesigns:1,qualifiedDesigns:1,qualifiedBySource:{[a.sourceId]:1}});
+  a.visualReview.level = 'thumbnail';
+  assert.equal(validateReport(r).valid, false);
+  a.visualReview.level = 'original';
+  a.visualReview.resultUrl = 'https://example.org/never-seen';
+  assert.equal(validateReport(r).valid, false);
+});
+
+test('explicit deep mode rejects a shallow legacy report', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'uipicks-deep-test-'));
+  try {
+    const file = path.join(dir, 'report.json');
+    fs.writeFileSync(file, JSON.stringify(fixture()));
+    const res = spawnSync(process.execPath, [script,file,'--visual-pool'], {encoding:'utf8'});
+    assert.equal(res.status, 1);
+    assert.equal(JSON.parse(res.stdout).errors.at(-1).code,'visual-pool');
+  } finally {fs.rmSync(dir, {recursive:true});}
+});
+
+test('first request for three references uses the shipped deep-search template before any preference feedback', () => {
+  const template = require('../skills/uipicks-reference/references/report-template.json');
+  const report = fixture();
+  report.request.text += '给我三个参考。';
+  report.scope.visualPool = {...template.scope.visualPool, shortfall:'模拟来源只提供一份可核对的原图'};
+  assert.equal(report.scope.visualPool.target, 50);
+  assert.ok(report.scope.visualPool.target > 3);
+  report.scope.stopReason = 'budget-reached';
+  report.searches = report.searches.slice(0,1);
+  report.candidates = report.candidates.slice(0,1);
+  const [a] = report.candidates;
+  report.searches[0].resultUrls = [a.canonicalUrl];
+  a.visualReview = {level:'original',imageId:'a-image',designKey:'layout'};
+  report.challenge = {status:'not-performed', reason:'等用户看过再决定是否扩大检索',
+    searchIds:[],candidateIds:[],outcome:'not-performed'};
+  assert.ok(validateReport(report).errors.some(error => error.code === 'first-search-depth'));
+  const second = {id:'other',sourceId:'other-library',url:'https://example.org/templates',
+    query:'多轮消息界面模板',round:'challenge',status:'ok',note:'另一个模板分类没有新线索',resultUrls:[]};
+  report.searches.push(second);
+  report.challenge = {status:'completed',reason:second.note,searchIds:[second.id],candidateIds:[],outcome:'no-candidate'};
+  assert.equal(validateReport(report).valid, true);
+  second.status = 'blocked';
+  second.note = '模拟模板分类不能匿名访问';
+  report.challenge = {status:'not-performed',reason:second.note,searchIds:[],candidateIds:[],outcome:'not-performed'};
+  report.scope.stopReason = 'access-limited';
+  report.scope.gaps = [second.note];
+  assert.equal(validateReport(report).valid, true);
+});
+
+test('a first search with no accessible sources can report zero images honestly', () => {
+  const r = fixture();
+  r.scope = {...r.scope,stopReason:'access-limited',gaps:['原站预览不可读'],
+    visualPool:{target:50,shortfall:'原站预览不可读'}};
+  r.candidates = []; r.recommendations = [];
+  r.searches = [{...r.searches[0],status:'blocked',note:'原站预览不可读'}];
+  r.challenge = {status:'not-performed',reason:'原站预览不可读',searchIds:[],candidateIds:[],outcome:'not-performed'};
+  const result = validateReport(r);
+  assert.equal(result.valid,true,JSON.stringify(result.errors));
+  assert.equal(result.visualPool.originalDesigns,0);
+  assert.ok(result.warnings.some(warning=>warning.code==='visual-pool-shortfall'));
+});
+
+test('multiple states of one component count as one reviewed design and must use its own images', () => {
+  const r = fixture();
+  r.request.text = '找多选器，要看到展开列表和选中后的标签。';
+  r.request.hardConditions = ['展开列表','选中后的标签'].map((basis, i) => ({
+    id:['open','selected'][i], text:basis, kind:'visual', origin:'explicit', basis
+  }));
+  r.request.preferences = [];
+  r.scope.visualPool = {target:1};
+  const [a, b] = r.candidates;
+  r.searches[0].resultUrls = [a.canonicalUrl];
+  r.searches[1].resultUrls = [b.canonicalUrl];
+  a.evidence[0].observation = '模拟展开列表画面';
+  a.evidence.push({id:'selected-state',kind:'image',location:'https://example.org/selected.png',
+    toolRef:'fixture:selected',observation:'模拟选中两个标签的画面'});
+  a.checks = [{conditionId:'open',status:'pass',evidenceIds:['a-image']},
+    {conditionId:'selected',status:'pass',evidenceIds:['selected-state']}];
+  a.displayEvidenceIds = ['a-image','selected-state'];
+  a.visualReview = {level:'original',imageId:'a-image',supportingImageIds:['selected-state'],designKey:'picker'};
+  b.checks = r.request.hardConditions.map(({id}) => ({conditionId:id,status:'unknown',evidenceIds:[]}));
+  b.visualReview = {level:'thumbnail',imageId:'b-image',designKey:'other'};
+  const result = validateReport(r);
+  assert.equal(result.valid, true, JSON.stringify(result.errors));
+  assert.equal(result.visualPool.qualifiedDesigns, 1);
+  assert.equal(result.visualPool.originalDesigns, 1);
+  for (const ids of [[], ['b-image'], ['a-page']]) {
+    a.visualReview.supportingImageIds = ids;
+    const invalid = validateReport(r);
+    assert.ok(invalid.errors.some(error => error.code === 'visual-pool'));
+    assert.equal(invalid.visualPool.qualifiedDesigns, 0);
+  }
 });

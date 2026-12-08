@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下一程 · UIPicks 改版对照</title>
+<style>
+  :root { color-scheme: light; --ink:#172c28; --quiet:#52615c; --line:#ccd2c9; --green:#075a49; --paper:#fffef9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f1f2eb; color:var(--ink); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  button,input,textarea { font:inherit; }
+  a { color:var(--green); text-underline-offset:.2em; }
+  :focus-visible { outline:3px solid #a1430c; outline-offset:3px; }
+  .wrap { width:min(1100px,calc(100% - 72px)); margin:auto; }
+  header { border-bottom:1px solid var(--line); }
+  .brandline { min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .brand { font:700 23px/1 Georgia,serif; letter-spacing:-.045em; }
+  .brandline span:last-child { color:var(--quiet); font-size:14px; }
+  main { padding:clamp(30px,6vw,78px) 0 30px; }
+  h1 { margin:0; font-size:clamp(32px,5vw,58px); line-height:1.13; letter-spacing:-.035em; }
+  .intro { color:var(--quiet); margin:15px 0 32px; }
+  .study { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(268px,.78fr); grid-template-areas:"frame picker" "frame notes"; grid-template-rows:auto 1fr; align-items:start; column-gap:clamp(22px,4.5vw,64px); }
+  .frame { grid-area:frame; min-width:0; }
+  .ticket { background:var(--paper); border:1px solid #c3cdc3; border-radius:12px; overflow:hidden; }
+  .ticket-head { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px var(--inset); background:#164f44; color:#fffdf4; font-size:14px; }
+  .ticket { --inset:clamp(18px,3.2vw,38px); --pair:12px; --band:14px; --main-value:26px; --normal-value:26px; --key-color:var(--ink); }
+  .route { padding:26px var(--inset) 18px; border-bottom:1px solid var(--line); }
+  .route h2 { margin:0; font:650 clamp(21px,3vw,32px)/1.4 "Songti SC","STSong",Georgia,serif; }
+  .route .arrow { color:#74847b; font:400 .76em/1 sans-serif; }
+  .route p { color:var(--quiet); margin:6px 0 0; font-size:14px; }
+  dl,dd { margin:0; }
+  .facts { padding:20px var(--inset) 26px; display:grid; row-gap:var(--band); }
+  .time-pair,.boarding { display:grid; gap:10px; text-align:left; }
+  .time-pair { grid-template-columns:1fr 1fr; }
+  .boarding { grid-template-columns:1fr 1fr 1fr; }
+  .field { min-width:0; }
+  dt { color:var(--quiet); font-size:14px; margin:0 0 var(--pair); }
+  dd { font:550 var(--normal-value)/1.12 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  .important { font-size:var(--main-value); font-weight:650; color:var(--key-color); }
+  .boarding .important { font-size:var(--gate-value,var(--normal-value)); }
+  .has-hierarchy { --main-value:clamp(38px,6vw,62px); --normal-value:22px; --gate-value:32px; --key-color:var(--green); }
+  .has-grouping { --pair:3px; --band:30px; }
+  .ticket-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; padding:12px var(--inset); border-top:1px dashed #b4c1b8; color:var(--quiet); font-size:13px; }
+  .caption { margin:10px 2px 0; font-size:13px; color:var(--quiet); }
+  .controls { grid-area:notes; }
+  fieldset { grid-area:picker; border:0; padding:0; margin:0; min-width:0; }
+  legend,details summary { font-weight:650; font-size:18px; }
+  .modes { display:grid; grid-template-columns:1fr 1fr; margin:12px 0 18px; gap:8px; }
+  .modes label { position:relative; display:block; cursor:pointer; }
+  .modes input { position:absolute; opacity:0; }
+  .modes span { display:block; padding:10px 6px; border:1px solid #aebbb2; border-radius:6px; text-align:center; font-size:15px; }
+  .modes input:checked + span { background:var(--ink); color:white; border-color:var(--ink); font-weight:650; }
+  .modes input:focus-visible + span { outline:3px solid #a1430c; outline-offset:2px; }
+  #observation { color:var(--quiet); margin:0; min-height:4.65em; }
+  .apply { border-top:1px solid var(--line); margin-top:22px; padding-top:18px; }
+  summary { cursor:pointer; }
+  .apply p { margin:.65em 0; }
+  textarea { width:100%; margin-top:4px; padding:10px; color:var(--ink); background:var(--paper); border:1px solid #aebbb2; border-radius:5px; font-size:14px; }
+  button { background:var(--green); color:white; border:0; border-radius:5px; padding:9px 15px; cursor:pointer; }
+  #copy-status { font-size:14px; color:var(--quiet); }
+  footer { margin:32px 0 0; font-size:13px; color:var(--quiet); }
+  @media(max-width:740px) {
+    .wrap { width:min(510px,calc(100% - 32px)); }
+    .brandline { min-height:48px; }
+    main { padding:25px 0; }
+    .intro { margin:10px 0 20px; }
+    .study { grid-template-areas:"picker" "frame" "notes"; grid-template-columns:1fr; grid-template-rows:auto; gap:14px; }
+    .modes { grid-template-columns:repeat(4,1fr); margin:6px 0 0; }
+    #observation { min-height:0; }
+    .route { padding-top:17px; padding-bottom:13px; }
+    footer { margin-top:22px; }
+  }
+  @media(max-width:350px) { .modes { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<header><div class="brandline wrap"><span class="brand">UIPicks</span><span>设计改版对照</span></div></header>
+<main class="wrap">
+  <h1>下一程，几点出发？</h1>
+  <p class="intro">你正准备进站。打开这张行程卡，找出发车时间和检票口。</p>
+  <div class="study">
+    <fieldset><legend>对照查看</legend>
+      <div class="modes">
+        <label><input type="radio" name="mode" value="before"><span>调整前</span></label>
+        <label><input type="radio" name="mode" value="hierarchy"><span>只改主次</span></label>
+        <label><input type="radio" name="mode" value="grouping"><span>只改分组</span></label>
+        <label><input type="radio" name="mode" value="after" checked><span>调整后</span></label>
+      </div>
+    </fieldset>
+    <div class="frame">
+      <article class="ticket has-hierarchy has-grouping" id="ticket" aria-label="行程卡">
+        <div class="ticket-head"><strong>我的行程</strong><span>12 月 18 日 · 周五</span></div>
+        <div class="route"><h2>上海虹桥 <span class="arrow" aria-label="至">→</span> 杭州东</h2><p>G7015 次 · 二等座</p></div>
+        <div class="facts">
+          <dl class="time-pair"><div class="field"><dt>出发</dt><dd class="important">09:42</dd></div><div class="field"><dt>抵达</dt><dd>10:39</dd></div></dl>
+          <dl class="boarding"><div class="field"><dt>检票口</dt><dd class="important">12B</dd></div><div class="field"><dt>车厢</dt><dd>06</dd></div><div class="field"><dt>座位</dt><dd>08F</dd></div></dl>
+        </div>
+        <div class="ticket-foot"><span>乘车人　林恬</span><span>行程时长　57 分钟</span></div>
+      </article>
+      <p class="caption">模拟行程。四种视图使用相同数据、顺序和字体。</p>
+    </div>
+    <section class="controls" aria-label="对照与应用">
+      <p id="observation" aria-live="polite">发车时间和检票口承担进站任务。每个标签贴近自己的值，两排信息之间留出停顿。</p>
+      <details class="apply"><summary>用在我的页面上</summary>
+        <p><label for="prompt">附上你的截图，把“进站”换成用户当时要做的事。</label></p>
+        <textarea id="prompt" rows="5" readonly>用 $uipicks-reference 评审这张截图。我的用户现在要完成【任务】。指出最容易看错的一处，说明依据，保留现有文案和功能，给我一版同尺度的改后效果图，并说明怎样验证这次改动。</textarea>
+        <button id="copy" type="button">复制用法</button> <span id="copy-status" role="status"></span>
+      </details>
+    </section>
+  </div>
+  <footer>设计依据见 <a href="https://threadreaderapp.com/thread/1401119605939052546.html">Michal 的字段分组案例</a> 与 <a href="https://www.ibm.com/design/language/layout/tips-and-techniques/">IBM 的视觉层级规范</a>。</footer>
+</main>
+<script>
+  const notes = {
+    before: '各个数字使用接近的强度，适合逐项核对整张票。准备进站时，出发和检票口容易淹没在其他数字里。',
+    hierarchy: '信息间距沿用起点。只提高出发时间和检票口的视觉权重，抵达时间、车厢和座位仍可查找。',
+    grouping: '字号、字重与颜色沿用起点。缩短标签与对应数字的距离，拉开时间信息和乘车信息之间的距离。',
+    after: '发车时间和检票口承担进站任务。每个标签贴近自己的值，两排信息之间留出停顿。'
+  };
+  const ticket = document.getElementById('ticket');
+  document.querySelector('fieldset').addEventListener('change', event => {
+    const mode = event.target.value;
+    ticket.classList.toggle('has-hierarchy', mode === 'hierarchy' || mode === 'after');
+    ticket.classList.toggle('has-grouping', mode === 'grouping' || mode === 'after');
+    document.getElementById('observation').textContent = notes[mode];
+  });
+  document.getElementById('copy').addEventListener('click', async () => {
+    const prompt = document.getElementById('prompt');
+    const status = document.getElementById('copy-status');
+    try {
+      await navigator.clipboard.writeText(prompt.value);
+      status.textContent = '已复制';
+    } catch {
+      prompt.focus();
+      prompt.select();
+      status.textContent = '已选中文字，可用系统复制';
+    }
+  });
+</script>
+</body>
+</html>

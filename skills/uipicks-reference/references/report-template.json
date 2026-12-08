@@ -12,7 +12,10 @@
     "claim": "within-reviewed-scope",
     "stopReason": "",
     "stopDetail": "",
-    "gaps": []
+    "gaps": [],
+    "visualPool": {
+      "target": 50
+    }
   },
   "searches": [],
   "candidates": [],
