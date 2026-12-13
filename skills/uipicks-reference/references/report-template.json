@@ -15,7 +15,8 @@
     "gaps": [],
     "visualPool": {
       "target": 50
-    }
+    },
+    "limitEvidence": ""
   },
   "searches": [],
   "candidates": [],
@@ -25,6 +26,26 @@
     "searchIds": [],
     "candidateIds": [],
     "outcome": "not-performed",
-    "reason": ""
+    "reason": "",
+    "concentration": {}
+  },
+  "coverage": {
+    "checkedAt": "",
+    "conclusion": "sampled",
+    "rows": []
+  },
+  "designBasis": {
+    "areas": [],
+    "style": {
+      "mode": "explore",
+      "sourceId": "",
+      "selectedGuide": "",
+      "options": [],
+      "rules": []
+    },
+    "icons": {
+      "mode": "",
+      "items": []
+    }
   }
 }

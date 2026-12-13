@@ -1,0 +1,98 @@
+[
+  {
+    "id": "finance",
+    "industry": "金融",
+    "page": "月度支出",
+    "product": "Monzo Trends",
+    "url": "https://monzo.com/help/budgeting-overdrafts-savings/trends-spending-and-balance-web",
+    "order": "周期总额 → 分类 → 交易",
+    "query": "monthly spending breakdown",
+    "alternative": "statement transaction list",
+    "check": "切换月份，按分类逐笔加总，区分 0 和暂无记录",
+    "risk": "涨跌颜色被误读成收入，环图色块无法追溯金额"
+  },
+  {
+    "id": "health",
+    "industry": "健康",
+    "page": "趋势详情",
+    "product": "Apple 健康",
+    "url": "https://support.apple.com/en-by/guide/iphone/iphe3d379c32/ios",
+    "order": "指标和单位 → 统计时段 → 数据来源",
+    "query": "health trends detail",
+    "alternative": "pinned health summary",
+    "check": "换时段核单位，缺测单独显示",
+    "risk": "把缺测连成连续记录，装饰色被误当预警"
+  },
+  {
+    "id": "sport",
+    "industry": "运动",
+    "page": "训练中",
+    "product": "Apple Watch 体能训练",
+    "url": "https://support.apple.com/en-mide/guide/watch/apd6b0679060/watchos",
+    "order": "当下指标 → 阶段进度 → 暂停",
+    "query": "workout live metrics",
+    "alternative": "split pace training",
+    "check": "暂停和恢复时两种状态可分，宽数字不挤单位",
+    "risk": "回顾页的密集统计挤走训练中关键读数"
+  },
+  {
+    "id": "education",
+    "industry": "教育",
+    "page": "续学与复习",
+    "product": "Duolingo",
+    "url": "https://blog.duolingo.com/how-to-review-lessons-on-duolingo/",
+    "order": "上次位置 → 继续或复习 → 练习反馈",
+    "query": "lesson learning path",
+    "alternative": "review previous lesson",
+    "check": "复习旧内容后仍能回到续学位置",
+    "risk": "奖励和连胜遮蔽当前学习目标"
+  },
+  {
+    "id": "social",
+    "industry": "社交",
+    "page": "发布内容",
+    "product": "Mastodon",
+    "url": "https://docs.joinmastodon.org/user/posting/",
+    "order": "内容 → 可见人群 → 发布反馈",
+    "query": "compose post audience",
+    "alternative": "post visibility picker",
+    "check": "改变范围后回到编辑页，发送前仍能核对范围",
+    "risk": "只变小图标，默认公开与指定人群混淆"
+  },
+  {
+    "id": "shop",
+    "industry": "电商",
+    "page": "选规格",
+    "product": "Shopify",
+    "url": "https://help.shopify.com/en/manual/products/variants",
+    "order": "商品 → 选项组合 → 价格与可用状态 → 加购",
+    "query": "product variant picker",
+    "alternative": "out of stock size selector",
+    "check": "换规格复核图价库存，缺货组合不能沿用旧按钮",
+    "risk": "合计未与当前规格同步"
+  },
+  {
+    "id": "audio",
+    "industry": "音乐",
+    "page": "正在播放",
+    "product": "Apple Music",
+    "url": "https://support.apple.com/guide/iphone/use-the-music-player-controls-iph676daac9b/27/ios/27",
+    "order": "确认歌曲 → 播控 → 队列",
+    "query": "now playing scrubber",
+    "alternative": "audio queue controls",
+    "check": "切歌核对曲名、时长与进度，暂停和播放能分辨",
+    "risk": "可操作的进度和装饰波形矛盾，封面吞掉操作区"
+  },
+  {
+    "id": "recipe",
+    "industry": "菜谱",
+    "page": "菜谱详情",
+    "product": "Kitchen Stories",
+    "url": "https://pages.kitchenstories.com/en/app",
+    "order": "成品和耗时 → 份量与用料 → 烹饪步骤",
+    "query": "recipe detail servings",
+    "alternative": "cooking steps ingredients",
+    "check": "人数变化后逐项核对用量和单位，放大后查看最后一项",
+    "risk": "漏掉屏幕下方食材，照片盖住份量选择"
+  }
+]

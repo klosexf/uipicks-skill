@@ -1,0 +1,138 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>界面质感样本册 · UIPicks</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f5;color:#191c20;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}button,select{font:inherit;cursor:pointer;color:inherit}button{-webkit-tap-highlight-color:transparent;background:none;border:none;padding:0}button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2b62ed;outline-offset:3px}a{color:#1648ad;text-underline-offset:4px}main{max-width:1456px;margin:auto;padding:24px clamp(18px,4.2vw,68px) 44px}nav,header,.tools,.label,.time,footer,.bar,.top{display:flex;align-items:center;justify-content:space-between;gap:12px}nav{padding-bottom:14px;border-bottom:1px solid #d8d9d7;color:#505358;font-size:13px}.brand{letter-spacing:-1.1px;font:800 22px/1.3 -apple-system,Arial,sans-serif;color:#101115}.brand b{color:#2654eb}header{margin:24px 0 22px;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(29px,3vw,44px);letter-spacing:-.045em;font-weight:680;line-height:1.28}header p,footer{color:#606267;font-size:14px;margin-top:7px}select,.back{font-size:14px;min-height:44px;padding:0 14px;border:1px solid #d8d9d6;background:#fff;border-radius:24px}.time{font-size:14px;gap:8px;font-variant-numeric:tabular-nums}input{width:116px;accent-color:#254ee8;cursor:pointer;min-height:40px}.tools{gap:20px;flex-wrap:wrap}output{width:66px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:23px 20px}.tile{min-width:0;text-align:left;border-radius:14px;display:block}.tile:active .art{opacity:.94}.tile:hover .art{transform:translateY(-3px);box-shadow:0 6px 15px #0c142318}.art{aspect-ratio:320/222;border-radius:14px;overflow:hidden;position:relative;transition:box-shadow .2s,transform .2s;display:block}.art:after{content:"";position:absolute;inset:0;border:1px solid #1726300c;border-radius:inherit;pointer-events:none}.art svg{width:100%;height:100%;display:block;font-variant-numeric:tabular-nums}.label{font-weight:620;font-size:16px;margin:9px 1px 0}.num{font:500 12px ui-monospace,Menlo,monospace;color:#656974;margin-right:9px}.arrow{color:#53555a;font-size:17px}.tile:hover .arrow{color:#1648ad}footer{border-top:1px solid #ddd;padding-top:16px;margin-top:32px;flex-wrap:wrap;font-size:13px}dialog{border:0;box-shadow:0 20px 100px #0002;border-radius:24px;background:#fff;width:min(900px,95vw);padding:0;color:inherit;max-height:92dvh}dialog::backdrop{background:#10162188;backdrop-filter:blur(5px)}body:has(dialog[open]){overflow:hidden}.popbody{padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:26px}.left{display:flex;flex-direction:column;gap:14px}.top{padding:12px 22px;border-bottom:1px solid #ddd;position:sticky;top:0;background:white;z-index:2}.top button,.bar button{min-height:44px;padding:0 10px;font-weight:550}.bar button{padding:0 17px;border-radius:22px;background:#f2f3f5}.bar .cta{background:#171a21;color:#fff}.bar{gap:8px;flex-wrap:wrap;justify-content:start}h2{font-size:24px}h3{font-size:14px;margin:0 0 2px}.info p+p,.info p+h3{margin-top:12px}.info p,.info+div,.left p{font-size:14px;color:#45474c}.ref{border-top:1px solid #ddd;padding-top:14px}.hint{color:#4c596d;font-size:13px}.left textarea{width:100%;min-height:120px}small{color:#535760}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr);gap:20px 14px}.popbody{grid-template-columns:1fr}.top{padding:8px 16px}.tools{width:100%}.popbody{padding:18px;gap:18px}.left{gap:12px}}
+@media(max-width:560px){.grid{grid-template-columns:1fr;gap:23px}.tools{gap:6px}header{margin:20px 0 14px}.time{gap:4px}input{width:92px}select{padding:0 8px}main{padding-top:14px}h2{font-size:20px}nav{font-size:12px}.top button{padding:0 6px}.art{border-radius:16px}.label{margin-top:6px}}
+@media(max-width:360px){input{width:72px}.tools{gap:3px}.time{font-size:13px}output{width:57px}select{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.tile:active .art{opacity:.94}.tile:hover .art{transform:none}}
+</style></head><body>
+<main>
+<nav><span class="brand">UI<b>Picks</b></span><span>设计实验室　/　01</span></nav>
+<header><div><h1>界面质感样本册</h1><p>同一个 25 分钟计时器，十二种表达。拖动时间看变化，点开看取舍和出处。</p></div>
+<div class="tools"><label class="time">已用<input aria-label="已用分钟" type="range" id="minute" min="0" max="25" value="18"><output id="time" for="minute"></output></label>
+<select id="goal" aria-label="按页面任务筛选"><option value="">全部任务</option></select></div></header>
+<section aria-label="质感示例" class="grid" id="grid"></section>
+<footer><span>全部为自制界面片段，使用演示数据。分类与应用建议由 UIPicks 归纳。</span><span id="summary" aria-live="polite"></span></footer>
+</main>
+<dialog aria-labelledby="title"><div class="top"><h2 id="title"></h2><button id="close">关闭 ×</button></div><div class="popbody">
+<div class="left"><div class="art" id="big"></div><div class="bar"><button class="cta" id="copy">复制设计要求</button><button id="prev">上一个</button><button id="next">下一个</button></div><div id="notice" role="status"></div><div id="cite" class="ref"></div></div>
+<div class="info" id="info"></div></div></dialog>
+<script type="application/json" id="library">[
+  {"id":"pace","name":"运动仪表","tasks":["进度","扫读","激励","比较"],"fit":"跑步分段、计时器、每日进度","search":"进度 环形 等宽 activity progress glance","axes":{"hero":"进度","space":"刻度","type":"数显","surface":"实底"},"source":"Apple Watch · Activity","url":"https://www.apple.com/watch/close-your-rings/","observation":"活动圆环把三种目标映射为可追踪的进度。","apply":"用弧长或分段表示完成比例，数字与单位共基线。高彩只表示当前进度。","feedback":"暂停后保留位置，同时写出已完成量与目标。","avoid":"多列精确比较时别让人估角度。","fallback":"关掉动画，保留数值和可分辨的分段。","primary":["进度","扫读"]},
+  {"id":"folio","name":"书页排印","tasks":["阅读","叙事","专注","记录","学习"],"fit":"电子书、长评、课程讲义","search":"书籍 正文 行距 reader type settings","axes":{"hero":"正文","space":"单栏","type":"衬线","surface":"纸面"},"source":"Apple Books · 阅读外观","url":"https://support.apple.com/en-ie/guide/iphone/iphc1af7c57/27/ios/27","observation":"阅读器允许读者调整页面主题、行距、字距和页边。","apply":"用版心、段距和少量题签建立节奏。底色贴近纸张只是一种选择，正文区保持干净。","feedback":"翻页后恢复段落锚点，调大字体时重新排版。","avoid":"不断刷新的实时值、反复改单不宜依赖篇章式阅读。","fallback":"关掉纸纹，换为系统字体和纯色背景。","primary":["阅读","叙事"]},
+  {"id":"instrument","name":"实体仪器","tasks":["调节","创作","专注","播放"],"fit":"节拍器、相机曝光、合成器","search":"旋钮 刻度 调参 touch instrument dial","axes":{"hero":"控件","space":"刻度","type":"数显","surface":"硬件"},"source":"GarageBand · Touch Instruments","url":"https://www.apple.com/ios/garageband/","observation":"触控乐器把演奏动作和键盘等现实结构对应。","apply":"把刻度与数值绑在一起，只给可调部件加实体边缘。用一个光源解释凸起与凹槽。","feedback":"拖动时读数跟随，提供按步加减和可访问数值。","avoid":"只有点击动作就别放假旋钮，避免仿物侵占触区。","fallback":"去除高光和震动后，仍能靠刻线、标签和步进键调节。","primary":["调节","创作"]},
+  {"id":"buddy","name":"角色陪伴","tasks":["激励","学习","进度"],"fit":"练习反馈、连续打卡、儿童习惯","search":"角色 学习 反馈 character lesson feedback","axes":{"hero":"角色","space":"对开","type":"圆体","surface":"平涂"},"source":"Duolingo · Building character","url":"https://blog.duolingo.com/building-character/","observation":"角色使用与品牌相通的基础形状，形成一致的家族感。","apply":"让姿态呼应进展。主动作和正确答案优先，角色在留白处回应结果，轮廓与控件呼应。","feedback":"正确、重试和鼓励各有不同短句，动效可以跳过。","avoid":"严重错误、转账确认或敏感结果不要用庆祝表情。","fallback":"静帧配明确结果，插画缺失也能继续下一题。","primary":["学习","激励"]},
+  {"id":"ledger","name":"精密网格","tasks":["核对","扫读","比较","筛选","记录"],"fit":"账单核对、库存、行程时刻","search":"账单 明细 数字对齐 transaction detail dense table","axes":{"hero":"数据","space":"行列","type":"等宽","surface":"实底"},"source":"IBM Carbon · Type strategies","url":"https://www.carbondesignsystem.com/building-blocks/foundations/typography/style-strategies","observation":"高频工作场景与浏览型场景需要不同的字号层级和节奏。","apply":"名称靠共同起边，金额或时刻按位对齐。中性实底，变化项保留字重与状态文字。","feedback":"选中只改变所在行，更新时列宽保持稳定。","avoid":"需要靠照片或故事激发想象的首屏，不宜整页排成表格。","fallback":"窄屏按对象分行，正负号和核心数值一起保留。","primary":["核对","比较","扫读"]},
+  {"id":"aura","name":"媒介映色","tasks":["沉浸","播放","叙事","专注"],"fit":"播放页、预告片、作品展映","search":"播放器 封面 取色 ambient video player","axes":{"hero":"媒体","space":"舞台","type":"无衬线","surface":"映色"},"source":"YouTube · Ambient mode","url":"https://blog.youtube/news-and-events/an-updated-look-and-feel-for-youtube/","observation":"YouTube 深色播放页用视频动态采样色延展观看氛围。","apply":"画面是主角，背景取相邻低亮色，控件与字幕自带稳定底色。用极亮和极暗封面试配。","feedback":"换曲才更新环境色，缓变可关闭，进度独立显示。","avoid":"封面频繁变化的表格、正文和错误提示不跟随内容换色。","fallback":"加载失败、减少动态效果或对比不足时固定纯色底。","primary":["播放","沉浸"]},
+  {"id":"pop","name":"图形张力","tasks":["扫读","激励","发现","学习","进度"],"fit":"活动主推、课程入口、里程碑","search":"大字 主动作 形状 expressive action hierarchy","axes":{"hero":"图形","space":"海报","type":"展示","surface":"平涂"},"source":"Google Design · M3 Expressive","url":"https://design.google/library/expressive-material-design-google-research","observation":"尺寸、形状、色彩、动效和包围关系可以共同强调关键操作。","apply":"围绕单个判断建立大胆的图形与字号反差。标题有节奏，说明和次操作留在安静区。","feedback":"按下改变轮廓或实底，结果保留文字。","avoid":"密集流程里多个状态都抢同一种饱和色时停用。","fallback":"弱化装饰形，保持字号级差与明确的操作标签。","primary":["发现","激励"]},
+  {"id":"haze","name":"天光氛围","tasks":["专注","沉浸","进度","发现"],"fit":"日照预报、白噪音、呼吸引导","search":"日出 时间 天光 daylight phase countdown","axes":{"hero":"场景","space":"舞台","type":"细体","surface":"渐层"},"source":"Lumy · Countdown","url":"https://www.lumy.app/watch/","observation":"Lumy 用日出、蓝调时刻等事件倒计时服务摄影场景。","apply":"让明暗随时段或阶段有意义地变化。读数放在稳定的明暗区，用留白延长停顿。","feedback":"切换时段同步更新精确时间，允许静止。","avoid":"警报、复杂曲线、长文不宜压在变化的天色上。","fallback":"去掉渐变和运动，保留阶段名、时间和停止操作。","primary":["专注","发现"]},
+  {"id":"float","name":"通透浮层","tasks":["导航","播放","创作","调节","筛选"],"fit":"全屏地图、照片检视、沉浸工具栏","search":"悬浮工具栏 导航 floating toolbar media","axes":{"hero":"控件","space":"浮层","type":"无衬线","surface":"透叠"},"source":"Apple WWDC25 · 新设计系统","url":"https://developer.apple.com/videos/play/wwdc2025/356/","observation":"Apple 把 Liquid Glass 用于位于内容上方的功能层。","apply":"内容延伸至控件背后。只在需要交代空间关系的一层使用通透表面，保证按钮边界清楚。","feedback":"滚动时控件位置可预测，返回能找到原对象。","avoid":"无底图、长表单、嵌套玻璃或低对比时换实底。","fallback":"降低透明度时使用不透明工具栏，复测最杂背景与大字。","primary":["导航","创作"]},
+  {"id":"atlas","name":"地形导视","tasks":["导航","发现","比较","扫读","筛选"],"fit":"步行导览、配送、路线预览","search":"底图 路线 规划 map route wayfinding","axes":{"hero":"地图","space":"路径","type":"无衬线","surface":"地图"},"source":"Mapbox · Standard Styles","url":"https://docs.mapbox.com/map-styles/guides/standard-styles/","observation":"Mapbox Standard 可调标签显隐、道路颜色和昼夜光照。","apply":"压低底图杂讯，路线、当前位置与下一步使用不同形状，地标随缩放取舍。","feedback":"选路时地图与文字里程同步，返回恢复视野。","avoid":"没有可信位置数据时不用装饰路线冒充实况。","fallback":"无图时给转向清单与定位状态，路径靠形状和文字区分。","primary":["导航","发现"]},
+  {"id":"desk","name":"柔光层板","tasks":["调节","核对","比较","创作","筛选"],"fit":"商品筛选、编辑面板、待办分组","search":"工具面板 阴影 层级 elevation filter sheet","axes":{"hero":"控件","space":"层叠","type":"无衬线","surface":"漫反射"},"source":"Microsoft Fluent 2 · Elevation","url":"https://fluent2.microsoft.design/elevation","observation":"Fluent 用方向阴影交代边界，用环境阴影表示距离。","apply":"只悬起临时操作面或正在被拾取的对象。底层用低彩明度差，静态内容共享一个平面。","feedback":"开合指回触发位置，取消与应用后都能看到状态。","avoid":"全屏同样投影会让所有内容像能拖动，密集列表尤其明显。","fallback":"高对比模式改为清晰边界和焦点，不靠投影区分状态。","primary":["筛选","调节"]},
+  {"id":"keepsake","name":"剪贴手记","tasks":["记录","学习","发现","叙事","阅读","创作"],"fit":"旅行记录、物品收藏、实物识词","search":"贴纸 日志 实物 sticker object journal","axes":{"hero":"物件","space":"拼贴","type":"衬线","surface":"纸面"},"source":"Apple · CapWords 设计访谈","url":"https://developer.apple.com/articles/capwords/","observation":"CapWords 让现实物品成为可以学习、复看的图像贴纸。","apply":"剪贴物来自用户记录的对象。留出一条水平正文线，用小幅错位区分物件和注释。","feedback":"点物件进入原始记录，返回保留日期和选中位置。","avoid":"不把费用、警告或确认按钮做成倾斜的纸条。","fallback":"无素材时退到日期、标题与清楚的文字索引。","primary":["记录","学习"]}
+]</script><script>
+const $=id=>document.getElementById(id),lib=JSON.parse($('library').textContent),dialog=document.querySelector('dialog');
+const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),pad=n=>String(n).padStart(2,'0');
+const bg=c=>'<rect width="320" height="222" fill="'+c+'"/>',black='#16191e',white='#fff';
+const rect=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+const disk=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const path=(d,c,w=0,ext='')=>`<path d="${d}" ${w?'stroke="'+c+'" stroke-width="'+w+'" fill="none"':'fill="'+c+'"'} ${ext}/>`;
+const text=(x,y,s,c,v,w=500,anchor='start',family='-apple-system, Arial, sans-serif',ls=0)=>`<text x="${x}" y="${y}" fill="${c}" font-family="${family}" font-size="${s}" font-weight="${w}" text-anchor="${anchor}" letter-spacing="${ls}">${v}</text>`;
+const mid=(x,y,s,c,v,w,f,l)=>text(x,y,s,c,v,w,'middle',f,l),end=(x,y,s,c,v,w,f,l)=>text(x,y,s,c,v,w,'end',f,l);
+const serif='Georgia, Songti SC, serif',mono='Menlo, Consolas, monospace',wide='Avenir Next, Arial, sans-serif';
+const group=(t,s)=>`<g transform="${t}">${s}</g>`;
+function art(id,minute,uid){
+ const m=+minute,k=m/25,clk=pad(m)+':00',pct=m*4+'%',p='url(#'+uid;
+ const g=n=>p+n+')';
+ let defs='',s='';
+ function grad(id,colors,x=0,y=1,rad=false){
+   const tag=rad?'radialGradient':'linearGradient';
+   defs+=`<${tag} id="${uid+id}" ${rad?'':'x2="'+x+'" y2="'+y+'"'}>`+colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')+'</'+tag+'>';
+   return g(id)
+ }
+ function shadow(body,opacity=.18,dy=5,blur=6){
+   const i='s'+defs.length;defs+=`<filter id="${uid+i}" x="-60%" y="-60%" width="220%" height="230%"><feDropShadow dx="0" dy="${dy}" stdDeviation="${blur}" flood-color="#10111b" flood-opacity="${opacity}"/></filter>`;return `<g filter="${g(i)}">${body}</g>`
+ }
+ const ticks=(n,x,y,r,spread,initial,color)=>seq(n+1,i=>group('translate('+x+' '+y+') rotate('+(initial+i*spread/n)+')',rect(-.65,-r,1.3,i%5?4:8,color(i),.6)));
+ const ring=(x,y,r,w,f,c,rot=-90,cap='round')=>f?`<circle cx="${x}" cy="${y}" r="${r}" stroke="${c}" fill="none" stroke-width="${w}" stroke-linecap="${cap}" pathLength="100" stroke-dasharray="${100*f} 100" transform="rotate(${rot} ${x} ${y})"/>`:'';
+ if(id==='pace'){
+   const a='#c0fa55';
+   s=bg('#151817')+ticks(75,160,117,105,286,-143,i=>i<75*k?a:'#60645e')+ring(160,117,87,13,.795,'#343933',127)+ring(160,117,87,13,.795*k,a,127)+mid(160,90,12,a,'专注训练',600)+mid(160,141,49,white,clk,680,wide,-2.2)+mid(160,168,12,'#d0d3d2','目标   25:00',500,mono)+mid(160,207,14,a,pct,650,mono);
+ }else if(id==='folio'){
+   s=bg('#f5eddb')+text(23,30,11,'#534332','专 注 随 笔',600,undefined,serif)+end(297,30,11,'#614f3f','Vol.  01',400,serif)+rect(23,41,274,.7,'#887663')+disk(250,94,22,'#cd542c');
+   for(let j=0;j<3;j++)s+=seq(37,i=>{let y=120+j*26+i*1.55;return path('M 88 '+(y+105)+' C 140 '+(y+38)+' 130 '+(y+23)+' 191 '+(y+30)+' S 236 '+(y-5)+' 270 '+(y-4)+' Q 285 '+y+' 340 '+(y-43),['#ccbd9e','#aa987a','#756449'][j],.8)});
+   s+=text(20,118,65,'#332e25',clk,400,undefined,serif,-2.6)+text(24,148,14,'#594d3a','二十五分钟 · 阅读',500,undefined,serif)+rect(24,189,73,1,'#b9ad93')+rect(24,188,73*k,2,'#5e4931');
+ }else if(id==='instrument'){
+   s=bg(grad('b',['#faf9f5','#dddcd7'],.18))+text(21,31,12,'#393a38','专注计时',650)+end(299,31,11,'#454746','T–25',650,mono)+ticks(50,160,111,92,286,-143,i=>i/50<=k?'#333330':'#92928d')+shadow(disk(160,112,76,'#3d403d'),.36,9,6)+disk(160,110,76,grad('edge',['#888b86','#fcfcf7','#babbb4']))+disk(160,110,70,grad('knob',['#fff','#e3e3de'],.25))+ring(160,110,70,1.5,1,'#ffffff');
+   s+=seq(24,i=>ring(160,110,41+i*1.1,.43,1,'#23251b10'))+group('translate(160 110) rotate('+(-143+286*k)+')',rect(-2.4,-69,4.8,16,'#ff5722',2))+mid(160,121,31,'#252723',clk,600,mono,-1.7)+mid(160,204,10,'#494b49','/ 25 MIN',700,mono)+seq(8,i=>disk(22+i*5,197,1.1,'#777973'))+disk(294,196,3.5,'#f74a13');
+ }else if(id==='buddy'){
+   s=bg('#f3edff')+text(22,33,14,'#483481','一起专注',750)+text(19,99,43,'#332463',clk,750,undefined,wide,-2)+text(23,134,14,'#544384','目标 25 分钟',550);
+   s+=group('translate(234 119) rotate(10)',seq(9,i=>group('rotate('+i*40+')',rect(-23,-84,46,87,'#8250e9',23)))+disk(0,0,53,'#8250e9')+disk(-18,-10,16,white)+disk(16,-10,16,white)+disk(-22,-10,7,black)+disk(12,-10,7,black)+path('M-18 17 Q0 39 18 17','#281b50',5,'stroke-linecap="round"'));
+   s+=seq(5,i=>rect(23+23*i,169,18,13,'#ded0f9',6)+(m>i*5?rect(23+23*i,169,18*Math.min(1,(m-i*5)/5),13,'#7041db',6):''))+disk(175,44,6,'#ff9349')+disk(294,155,4,'#ff9349');
+ }else if(id==='ledger'){
+   const navy='#132844',blue='#145eee';
+   s=bg('#fff')+text(22,32,14,navy,'专注明细',650)+end(298,32,11,'#526377','01   /   01',600,mono)+rect(22,46,276,1,'#dfe4ed')+text(20,103,48,navy,clk,550,undefined,wide,-2)+end(297,101,16,blue,pct,700,mono)+seq(25,i=>rect(22+i*11.12,118,8.6,21,i<m?blue:'#e1e8f0',1.2))+text(22,169,13,'#5c6471','目标时长')+end(298,169,14,navy,'25:00',550,mono)+text(22,197,13,'#5c6471','剩余时间')+end(298,197,14,navy,pad(25-m)+':00',550,mono);
+ }else if(id==='aura'){
+   s=bg(grad('b',['#c76c51','#652d32','#200f1d'],.6))+disk(178,86,65,'#251b24')+seq(22,i=>ring(178,86,35+i*1.3,.48,1,'#ffffff29'))+disk(178,86,22,'#d76040')+disk(178,86,4,'#291f22')+shadow(rect(87,19,133,133,grad('alb',['#461747','#fa5537','#ffd897']),4),.3)+disk(153,82,35,'#ffe09f')+seq(14,i=>path('M87 '+(116+i*2.7)+' q39 '+(-29+i*1.7)+' 68 -8 T220 '+(102+i*3.5),'#461c3a',2.1))+text(98,37,9,'#fff6df','E C H O',600,undefined,serif)+text(22,181,14,white,'专注声场',600)+end(298,181,13,white,clk+' / 25:00',550,mono)+rect(22,198,276,3,'#ffffff50',2)+rect(22,198,276*k,3,white,2)+disk(22+276*k,199,4,white);
+ }else if(id==='pop'){
+   const blue='#143bd9',cream='#ffffca';
+   s=bg('#e7f962')+group('translate(273 45) rotate('+(k*60)+')',seq(7,i=>group('rotate('+i*360/7+')',rect(-7.5,-67,15,134,blue))))+text(20,26,13,blue,'专注冲刺',800)+text(15,164,117,blue,pad(m),850,undefined,wide,-5)+text(203,159,24,blue,'/ 25 分',720)+rect(22,184,276,16,cream,8)+rect(22,184,276*k,16,blue,8);
+ }else if(id==='haze'){
+   s=bg(grad('sky',['#172d4c','#483858','#623c56','#f19a74','#ffd295','#ba5d5b']))+disk(160,173-36*k,24,'#ffedae')+path('M0 162 Q130 157 320 163 V222H0Z',grad('h',['#df7360','#873c4e']))+seq(20,i=>rect(160+Math.sin(i*3)*9-(21-i),164+i*2.8,42-i*1.8,.9,'#ffd69a94',.45))+seq(36,i=>disk((i*83)%320,(i*37)%92,i%4?.45:.8,'#ffedc699'))+mid(160,32,13,white,'暮色专注',500)+mid(160,85,49,white,clk,350,undefined,-1.9)+mid(160,105,12,white,'共 25 分钟',500);
+ }else if(id==='float'){
+   s=bg(grad('c',['#17388c','#6eaee7','#aff8ee'],.7))+group('rotate(-34 175 130)',seq(5,i=>path('M-55 '+(10+52*i)+' Q 52 '+(105+30*i)+' 178 '+(38+36*i)+' T 438 '+(48+36*i)+' V440 H-55Z',grad('layer'+i,[['#b7ecff','#d2fffa','#90f5ff','#88c5fd','#a9fdff'][i],'#1971db','#172f80'],.3,.48))))+text(22,37,14,white,'专注空间',620);
+   s+=shadow(rect(19,148,282,55,grad('f',['#ffffffdd','#d9faffad'],.3),28),.19)+rect(53,150,215,.9,'#ffffffcc')+text(39,184,24,'#112e56',clk,640,undefined,wide,-1)+end(273,182,14,'#183452','/  25:00',550,mono)+rect(123,173,79,4,'#adbad0',2)+rect(123,173,79*k,4,'#245ac8',2);
+ }else if(id==='atlas'){
+   const route='M24 165 Q59 170 78 143 T116 72 Q120 38 155 44 T211 99 Q229 114 248 70 T301 20';
+   s=bg('#ece9de')+path('M0 0H153L83 83L31 76L0 100Z','#c2dab3')+path('M320 69L235 88L203 167L320 207Z','#c9debb')+seq(15,i=>path('M-40 '+(30+i*20)+'q100 -98 200 -36t230 12','#9ca98c50',.85))+path('M10 -20Q43 117 177 118T296 240','#a4d7e0',21)+path('M-10 182L103 162L174 -7 M24 31 L320 139 M207 236 L152 133 L251 -28',white,6)+path(route,white,9)+path(route,'#7c8383',3,'stroke-dasharray="4 4"')+path(route,'#d54d1e',5,`pathLength="100" stroke-dasharray="${k*100} 100"`)+disk(24,165,6,black)+disk(301,20,6,black)+`<g data-pin="${k}">${disk(0,0,10,white)+disk(0,0,6,'#d54d1e')}</g>`+shadow(rect(90,151,215,56,'#fffffa',13),.13)+text(106,174,12,'#495043','步行专注')+text(105,195,18,'#173023',clk,680)+end(289,194,13,'#334637','目标 25 分钟');
+ }else if(id==='desk'){
+   s=bg(grad('b',['#f1f2f9','#d8ddeb']))+shadow(rect(41,50,238,147,'#eaedf5',20),.09)+shadow(rect(31,40,258,147,'#f9faff',20),.1)+shadow(rect(21,26,278,150,white,20),.12)+text(42,58,14,'#363a50','专注时段',640)+end(278,58,13,'#545b74','共 25 分钟')+text(40,116,44,'#202538',clk,630,undefined,wide,-1.8)+end(278,112,16,'#5446bc',pct,600)+rect(43,138,232,6,'#e5e7f1',3)+rect(43,138,232*k,6,'#7068ce',3)+shadow(disk(43+232*k,141,10,white),.25,2,3)+disk(43+232*k,141,5,'#655bc4');
+ }else{
+   s=bg('#f0eddf')+seq(24,i=>rect(i*14,0,.55,222,'#c0cfbe'))+seq(16,i=>rect(0,i*14,320,.55,'#c0cfbe'))+group('rotate(-9 117 99)',shadow(rect(23,46,175,136,'#fffdf2',2),.17,4,3)+rect(32,55,157,100,grad('ocean',['#7cb6d6','#f6e4b9','#ffa573']))+disk(87,104,24,'#fff6b3')+rect(32,120,157,35,'#3675a0')+seq(12,i=>rect(34+(i*61)%90,124+i*2.5,45,.65,'#ffffff87'))+path('M113 123L131 82V123Z M134 93L146 123H134Z','#fff')+path('M109 125H152L143 132H117Z','#20355d')+rect(69,36,73,20,'#ddc3889c'))+group('rotate(10 251 65)',ring(251,65,38,2,1,'#bd4936')+ring(251,65,34,.8,1,'#bd4936')+mid(251,62,12,'#9c3a28','专注手记',600,serif)+mid(251,80,11,'#9c3a28','25 MIN',650,mono))+shadow(rect(134,130,166,66,white,2),.15,3,2)+mid(217,178,41,'#15335a',clk,650,mono,-2)+rect(148,183,135*k,3,'#f7a642');
+ }
+ return `<svg viewBox="0 0 320 222" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${defs}</defs>${s}</svg>`;
+}
+let active,items=lib;
+const render=(el,x,id)=>{
+ el.innerHTML=art(x.id,$('minute').value,id);
+ const pin=el.querySelector('[data-pin]');
+ if(pin){const line=el.querySelector('[pathLength]'),pos=line.getPointAtLength(line.getTotalLength()*Number(pin.dataset.pin));pin.setAttribute('transform','translate('+pos.x+' '+pos.y+')')}
+};
+function update(){
+ $('time').textContent=pad($('minute').value)+' / 25 分';
+ items.forEach((x,i)=>render($('tile'+i),x,'tile'+i));
+}
+function list(){
+ items=lib.filter(x=>!$('goal').value||x.tasks.includes($('goal').value));
+ if($('goal').value)items.sort((a,b)=>Number(b.primary.includes($('goal').value))-Number(a.primary.includes($('goal').value)));
+ $('grid').replaceChildren();
+ items.forEach((x,i)=>{
+  const el=document.createElement('button');el.className='tile';el.setAttribute('aria-label','查看'+x.name+'的做法与来源');el.title=x.fit;
+  el.innerHTML=`<span class="art" id="tile${i}"></span><span class="label"><span><span class="num">${pad(lib.indexOf(x)+1)}</span>${x.name}</span><span aria-hidden="true" class="arrow">↗</span></span>`;
+  el.onclick=()=>show(i);$('grid').append(el);
+ });
+ $('summary').textContent=items.length+' / '+lib.length+' 个方向';
+ update()
+}
+function show(i){
+ const x=items[(i+items.length)%items.length];active=items.indexOf(x);
+ $('title').textContent=pad(lib.indexOf(x)+1)+'　'+x.name;
+ $('notice').textContent='';
+ $('info').innerHTML=[['用在哪里',x.fit],['具体做法',x.apply],['操作反馈',x.feedback],['何时收住',x.avoid],['效果关闭后',x.fallback],['继续找参考',x.search]].map(([a,b])=>'<h3>'+a+'</h3><p>'+b+'</p>').join('');
+ $('cite').innerHTML=`<h3>参考依据</h3><p>${x.observation}</p><a href="${x.url}" target="_blank" rel="noopener noreferrer">${x.source} ↗</a><p style="margin-top:12px">示例和应用建议由 UIPicks 设计。</p>`;
+ if(!dialog.open) dialog.showModal();
+ render($('big'),x,'bigart');dialog.scrollTop=0;
+}
+$('close').onclick=()=>dialog.close();
+$('prev').onclick=()=>show(active-1);$('next').onclick=()=>show(active+1);
+$('copy').onclick=async()=>{
+ const x=items[active],msg='请用 UIPicks 为当前页面探索「'+x.name+'」。先核对任务和已有品牌，再找同状态的真实产品原图。参考 '+x.source+'（'+x.url+'）。'+x.apply+x.feedback+x.avoid+x.fallback+' 保留原画板与内容，若此方向不适用请说明取舍。';
+ try{await navigator.clipboard.writeText(msg);$('notice').textContent='已复制设计要求'}catch{const el=document.createElement('textarea');el.value=msg;el.setAttribute('aria-label','手动复制设计要求');$('notice').replaceChildren(el);el.select()}
+};
+$('minute').oninput=update;
+[...new Set(lib.flatMap(x=>x.tasks))].forEach(t=>$('goal').add(new Option(t,t)));
+$('goal').onchange=list;list();
+</script></body></html>

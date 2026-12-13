@@ -1,30 +1,28 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>下一程 · UIPicks 改版对照</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>行程卡 · UIPicks 设计对照</title>
 <style>
-  :root { color-scheme: light; --ink:#172c28; --quiet:#52615c; --line:#ccd2c9; --green:#075a49; --paper:#fffef9; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:#f1f2eb; color:var(--ink); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
-  button,input,textarea { font:inherit; }
-  a { color:var(--green); text-underline-offset:.2em; }
-  :focus-visible { outline:3px solid #a1430c; outline-offset:3px; }
-  .wrap { width:min(1100px,calc(100% - 72px)); margin:auto; }
-  header { border-bottom:1px solid var(--line); }
-  .brandline { min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
-  .brand { font:700 23px/1 Georgia,serif; letter-spacing:-.045em; }
-  .brandline span:last-child { color:var(--quiet); font-size:14px; }
-  main { padding:clamp(30px,6vw,78px) 0 30px; }
-  h1 { margin:0; font-size:clamp(32px,5vw,58px); line-height:1.13; letter-spacing:-.035em; }
-  .intro { color:var(--quiet); margin:15px 0 32px; }
-  .study { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(268px,.78fr); grid-template-areas:"frame picker" "frame notes"; grid-template-rows:auto 1fr; align-items:start; column-gap:clamp(22px,4.5vw,64px); }
-  .frame { grid-area:frame; min-width:0; }
+:root { color-scheme:light; --shell:#f2f3f2; --text:#23292f; --muted:#596168; --rule:#d3d7d5; --paper:#fffef9; --ink:#172c28; --quiet:#52615c; --line:#ccd2c9; --green:#075a49; }
+* {box-sizing:border-box} [hidden] {display:none!important} body {margin:0;background:var(--shell);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif} button,textarea,input{font:inherit} a{color:#31577a;text-underline-offset:.2em}
+:focus-visible {outline:3px solid #ac4c15;outline-offset:3px}
+.shell {width:min(920px,calc(100% - 56px));margin:auto}
+header {border-bottom:1px solid var(--rule)}
+.mast {height:60px;display:flex;align-items:center;justify-content:space-between;gap:16px} .brand {font:700 23px/1 Georgia,serif;letter-spacing:-.045em} .mast span:last-child{color:var(--muted);font-size:13px}
+main {padding:40px 0 38px} .intro {display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:21px} h1 {font-size:clamp(26px,4vw,38px);line-height:1.2;letter-spacing:-.035em;margin:0} .intro p{margin:7px 0 0;color:var(--muted);font-size:15px}
+fieldset {margin:0;border:0;padding:0;min-width:0} .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.choices {display:flex;align-items:center;gap:3px;padding:3px;border:1px solid #c5cacc;border-radius:7px;background:#e8eae9;flex:none}
+label.pick {display:block;position:relative;cursor:pointer} .pick input{position:absolute;opacity:0;inset:0;margin:0;width:100%;height:100%;cursor:pointer}
+.pick span{display:block;padding:8px 13px;border-radius:4px;font-size:14px;white-space:nowrap;text-align:center;color:#535b61}
+.pick input:checked+span{background:#fff;color:#17232d;box-shadow:0 1px 3px #23313d20;font-weight:650}
+.pick input:focus-visible+span{outline:3px solid #ac4c15;outline-offset:1px}
+.stage {display:grid;place-items:center;min-height:420px;padding:35px 24px;background:#e5e9eb;border:1px solid #d5dadd;border-radius:9px}
+.stage article{width:min(100%,468px)}
   .ticket { background:var(--paper); border:1px solid #c3cdc3; border-radius:12px; overflow:hidden; }
   .ticket-head { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:12px var(--inset); background:#164f44; color:#fffdf4; font-size:14px; }
   .ticket { --inset:clamp(18px,3.2vw,38px); --pair:12px; --band:14px; --main-value:26px; --normal-value:26px; --key-color:var(--ink); }
-  .route { padding:26px var(--inset) 18px; border-bottom:1px solid var(--line); }
+  .legacy .route { padding:26px var(--inset) 18px; border-bottom:1px solid var(--line); }
   .route h2 { margin:0; font:650 clamp(21px,3vw,32px)/1.4 "Songti SC","STSong",Georgia,serif; }
   .route .arrow { color:#74847b; font:400 .76em/1 sans-serif; }
   .route p { color:var(--quiet); margin:6px 0 0; font-size:14px; }
@@ -41,54 +39,49 @@
   .has-hierarchy { --main-value:clamp(38px,6vw,62px); --normal-value:22px; --gate-value:32px; --key-color:var(--green); }
   .has-grouping { --pair:3px; --band:30px; }
   .ticket-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; padding:12px var(--inset); border-top:1px dashed #b4c1b8; color:var(--quiet); font-size:13px; }
-  .caption { margin:10px 2px 0; font-size:13px; color:var(--quiet); }
-  .controls { grid-area:notes; }
-  fieldset { grid-area:picker; border:0; padding:0; margin:0; min-width:0; }
-  legend,details summary { font-weight:650; font-size:18px; }
-  .modes { display:grid; grid-template-columns:1fr 1fr; margin:12px 0 18px; gap:8px; }
-  .modes label { position:relative; display:block; cursor:pointer; }
-  .modes input { position:absolute; opacity:0; }
-  .modes span { display:block; padding:10px 6px; border:1px solid #aebbb2; border-radius:6px; text-align:center; font-size:15px; }
-  .modes input:checked + span { background:var(--ink); color:white; border-color:var(--ink); font-weight:650; }
-  .modes input:focus-visible + span { outline:3px solid #a1430c; outline-offset:2px; }
-  #observation { color:var(--quiet); margin:0; min-height:4.65em; }
-  .apply { border-top:1px solid var(--line); margin-top:22px; padding-top:18px; }
-  summary { cursor:pointer; }
-  .apply p { margin:.65em 0; }
-  textarea { width:100%; margin-top:4px; padding:10px; color:var(--ink); background:var(--paper); border:1px solid #aebbb2; border-radius:5px; font-size:14px; }
-  button { background:var(--green); color:white; border:0; border-radius:5px; padding:9px 15px; cursor:pointer; }
-  #copy-status { font-size:14px; color:var(--quiet); }
-  footer { margin:32px 0 0; font-size:13px; color:var(--quiet); }
-  @media(max-width:740px) {
-    .wrap { width:min(510px,calc(100% - 32px)); }
-    .brandline { min-height:48px; }
-    main { padding:25px 0; }
-    .intro { margin:10px 0 20px; }
-    .study { grid-template-areas:"picker" "frame" "notes"; grid-template-columns:1fr; grid-template-rows:auto; gap:14px; }
-    .modes { grid-template-columns:repeat(4,1fr); margin:6px 0 0; }
-    #observation { min-height:0; }
-    .route { padding-top:17px; padding-bottom:13px; }
-    footer { margin-top:22px; }
-  }
-  @media(max-width:350px) { .modes { grid-template-columns:1fr 1fr; } }
-</style>
-</head>
-<body>
-<header><div class="brandline wrap"><span class="brand">UIPicks</span><span>设计改版对照</span></div></header>
-<main class="wrap">
-  <h1>下一程，几点出发？</h1>
-  <p class="intro">你正准备进站。打开这张行程卡，找出发车时间和检票口。</p>
-  <div class="study">
-    <fieldset><legend>对照查看</legend>
-      <div class="modes">
-        <label><input type="radio" name="mode" value="before"><span>调整前</span></label>
-        <label><input type="radio" name="mode" value="hierarchy"><span>只改主次</span></label>
-        <label><input type="radio" name="mode" value="grouping"><span>只改分组</span></label>
-        <label><input type="radio" name="mode" value="after" checked><span>调整后</span></label>
-      </div>
-    </fieldset>
-    <div class="frame">
-      <article class="ticket has-hierarchy has-grouping" id="ticket" aria-label="行程卡">
+
+.pass {--sheet:#fcfcfc;--navy:#112d4e;--sub:#536579;--accent:#325f94;--soft:#e9eff7;--hair:#c5cfdb;--edge:#adbcca;--pad:clamp(18px,4.4vw,30px); background:var(--sheet);color:var(--navy);border:1px solid var(--edge);border-top:4px solid var(--navy);border-radius:4px;box-shadow:0 8px 24px -12px #34405130;}
+.pass[data-palette="warm"]{--sheet:#fbf8f0;--navy:#493227;--sub:#715c4e;--accent:#74512d;--soft:#f2e9d7;--hair:#d9cbb4;--edge:#c3b096}
+.pass h2,.pass p,.pass dl,.pass dd,.pass dt{margin:0} .pass dt,.pass .secondary{font:500 13px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--sub)}
+.service {padding:19px var(--pad) 15px;display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px solid var(--hair)}
+.service h2 {font-size:clamp(22px,4vw,26px);font-weight:680;letter-spacing:-.03em;line-height:1.1} .service h2 small{font:500 13px/1.25 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:0;margin-left:5px;color:var(--sub)}
+.service time {font-size:14px;font-weight:600;text-align:right} .service time span{margin-left:5px;color:var(--sub);font-size:13px;font-weight:450}
+.journey {display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,.74fr) minmax(0,1fr);align-items:center;gap:10px;padding:25px var(--pad) 23px}
+.stop {min-width:0} .stop:last-child {text-align:right} .station {font-size:clamp(17px,3.2vw,21px);font-weight:650;line-height:1.3;letter-spacing:.01em;overflow-wrap:anywhere}
+.clock {display:block;margin:2px 0 4px;font:500 clamp(34px,8vw,46px)/1.12 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.018em}
+.track {color:var(--sub);font-size:12px;text-align:center;white-space:nowrap}
+.track-line{display:block;position:relative;margin:6px 0 4px;height:1px;background:var(--hair)}
+.track-line:before,.track-line:after{content:"";width:4px;height:4px;border:1px solid var(--sub);background:var(--sheet);border-radius:50%;position:absolute;top:50%;transform:translateY(-50%)}.track-line:before{left:0}.track-line:after{right:0;background:var(--sub)}
+.tear {height:1px;margin:0 0;position:relative;background:repeating-linear-gradient(to right,var(--hair) 0 4px,transparent 4px 8px)}
+.tear:before,.tear:after {content:"";position:absolute;top:50%;width:12px;height:12px;border:1px solid var(--edge);background:#e5e9eb;border-radius:50%;transform:translateY(-50%)}
+.tear:before{left:-7px;clip-path:inset(0 0 0 50%)}.tear:after{right:-7px;clip-path:inset(0 50% 0 0)}
+.platform {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px var(--pad);column-gap:12px;text-align:center;background:color-mix(in srgb,var(--soft) 52%,var(--sheet))}
+.platform>div:first-child{text-align:left}.platform>div:last-child{text-align:right}
+.platform dd {font:500 25px/1.15 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.platform .gate {min-width:78px;padding:2px 12px;color:var(--accent)}
+.platform .gate dt{color:var(--accent)}.platform .gate dd{font-size:28px;font-weight:650}
+.pass-foot {padding:10px var(--pad);border-top:1px solid var(--hair);display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}
+.pass-foot .secondary{margin-right:6px}
+.inspect {max-width:680px;margin:19px auto 0}.settings{display:flex;align-items:center;justify-content:space-between;gap:16px}.caption {color:var(--muted);font-size:13px;margin:0}
+.palettes{display:flex;gap:4px;align-items:center}.palettes .pick span {display:flex;align-items:center;gap:5px;padding:6px 8px;font-size:13px}
+.palettes i {width:13px;height:13px;border-radius:50%;border:1px solid #8895a1;background:linear-gradient(90deg,#112d4e 50%,#dbe2ef 50%)}.palettes .brown {background:linear-gradient(90deg,#543310 50%,#f8f4e1 50%);border-color:#a38f79}
+#observation {margin:12px 0 19px;color:#3c474e;line-height:1.65}.tools {border-top:1px solid var(--rule)}
+details {padding:13px 0;border-bottom:1px solid var(--rule)}summary{cursor:pointer;font-weight:550}details p{margin:.6em 0;color:var(--muted)} textarea{width:100%;padding:10px;color:var(--text);background:white;border:1px solid var(--rule);border-radius:4px;font-size:14px}button{padding:8px 13px;margin-top:5px;background:#263a4b;color:white;border:0;border-radius:4px;cursor:pointer}
+#old-options .choices{width:max-content;max-width:100%}
+@media(max-width:650px){.shell{width:calc(100% - 32px)}.mast{height:44px}.intro{display:block;margin-bottom:12px}.intro p{font-size:14px;margin:5px 0 10px}.intro .choices{width:max-content}.stage{padding:15px 0;min-height:0;border:0;background:transparent}.tear:before,.tear:after{background:var(--shell)}main{padding:17px 0 24px}.inspect{margin:3px auto}.settings{flex-wrap:wrap;gap:4px 14px}.journey{padding-block:22px}.service{padding-block:14px}.platform{padding-block:12px}}
+@media(max-width:360px){.pass{--pad:16px}.journey{gap:4px}.service time span{display:block}.clock{font-size:32px}.platform .gate{min-width:64px}.pick span{padding:7px 10px}}
+.legacy {color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+@media(max-width:740px){.legacy .route{padding-top:17px;padding-bottom:13px}}
+</style></head>
+<body><header><div class="shell mast"><span class="brand">UIPicks</span><span>设计样板</span></div></header>
+<main class="shell">
+<div class="intro"><div><h1>行程卡</h1><p>进站前，确认发车时间和检票口。</p></div>
+<fieldset class="choices" id="versions"><legend class="sr">选择稿件</legend>
+<label class="pick"><input type="radio" name="version" value="before"><span>原稿</span></label>
+<label class="pick"><input type="radio" name="version" value="previous"><span>上一稿</span></label>
+<label class="pick"><input type="radio" name="version" value="after" checked><span>本次改稿</span></label></fieldset></div>
+<div class="stage">
+      <article class="ticket legacy has-hierarchy has-grouping" id="legacy" hidden aria-label="行程卡">
         <div class="ticket-head"><strong>我的行程</strong><span>12 月 18 日 · 周五</span></div>
         <div class="route"><h2>上海虹桥 <span class="arrow" aria-label="至">→</span> 杭州东</h2><p>G7015 次 · 二等座</p></div>
         <div class="facts">
@@ -97,45 +90,51 @@
         </div>
         <div class="ticket-foot"><span>乘车人　林恬</span><span>行程时长　57 分钟</span></div>
       </article>
-      <p class="caption">模拟行程。四种视图使用相同数据、顺序和字体。</p>
-    </div>
-    <section class="controls" aria-label="对照与应用">
-      <p id="observation" aria-live="polite">发车时间和检票口承担进站任务。每个标签贴近自己的值，两排信息之间留出停顿。</p>
-      <details class="apply"><summary>用在我的页面上</summary>
-        <p><label for="prompt">附上你的截图，把“进站”换成用户当时要做的事。</label></p>
-        <textarea id="prompt" rows="5" readonly>用 $uipicks-reference 评审这张截图。我的用户现在要完成【任务】。指出最容易看错的一处，说明依据，保留现有文案和功能，给我一版同尺度的改后效果图，并说明怎样验证这次改动。</textarea>
-        <button id="copy" type="button">复制用法</button> <span id="copy-status" role="status"></span>
-      </details>
-    </section>
-  </div>
-  <footer>设计依据见 <a href="https://threadreaderapp.com/thread/1401119605939052546.html">Michal 的字段分组案例</a> 与 <a href="https://www.ibm.com/design/language/layout/tips-and-techniques/">IBM 的视觉层级规范</a>。</footer>
-</main>
+<article class="pass" id="ticket" data-palette="blue" aria-label="我的行程">
+<div class="service"><h2>G7015<small>次</small></h2><time datetime="2026-12-18">12 月 18 日<span>周五</span></time></div>
+<div class="journey">
+<div class="stop"><p class="station">上海虹桥</p><time class="clock" datetime="09:42">09:42</time><p class="secondary">出发</p></div>
+<div class="track"><span>57 分钟</span><i class="track-line" aria-hidden="true"></i></div>
+<div class="stop"><p class="station">杭州东</p><time class="clock" datetime="10:39">10:39</time><p class="secondary">抵达</p></div></div>
+<div class="tear" aria-hidden="true"></div>
+<dl class="platform"><div><dt>车厢</dt><dd>06</dd></div><div class="gate"><dt>检票口</dt><dd>12B</dd></div><div><dt>座位</dt><dd>08F</dd></div></dl>
+<div class="pass-foot"><span><span class="secondary">乘车人</span>林恬</span><span>二等座</span></div></article>
+</div>
+<div class="inspect"><div class="settings"><p class="caption">模拟行程 · 三稿使用同一组票面数据</p>
+<fieldset class="palettes" id="palette"><legend class="sr">本次改稿配色</legend>
+<label class="pick"><input type="radio" name="palette" value="blue" checked><span><i></i>墨蓝</span></label>
+<label class="pick"><input type="radio" name="palette" value="warm"><span><i class="brown"></i>暖棕</span></label></fieldset></div>
+<p id="observation" aria-live="polite">两端站名和时间同级，检票口居中。墨蓝用于行程正文，浅蓝承托乘车信息，检票口数字用蓝色强调。</p>
+<div class="tools"><details id="old-options" hidden><summary>拆看上一稿的局部调整</summary><fieldset class="choices"><legend class="sr">局部调整</legend>
+<label class="pick"><input type="radio" name="old" value="hierarchy"><span>只改主次</span></label><label class="pick"><input type="radio" name="old" value="grouping"><span>只改分组</span></label><label class="pick"><input type="radio" name="old" value="both" checked><span>合并查看</span></label></fieldset></details>
+<details><summary>设计与配色依据</summary><p>铁路票面校对始发、终到和席位字段。纸票上的讲解红框属于导读标注。<a href="https://global.jr-central.co.jp/en/tickets/read/index.html">JR 东海原图所在页</a></p>
+<p>两端的时间用同一排印规格，检票口用着色的数字与文字标签独立成组。这个摆法由本样板选择。<a href="https://www.uisdc.com/history/principle-of-visual-gravity">优设的视觉重力案例</a> · <a href="https://www.nngroup.com/articles/principles-visual-design/">NN/g 的平衡案例</a></p>
+<p>两套主题分别从墨蓝与棕色的具体色板出发，辅助色按文字可读性调整。<a href="https://colorhunt.co/palette/f9f7f7dbe2ef3f72af112d4e">Color Hunt 墨蓝</a> · <a href="https://colorhunt.co/palette/f8f4e1af8f6f74512d543310">Color Hunt 暖棕</a> · <a href="https://www.happyhues.co/palettes/3">Happy Hues 的用途分配</a></p></details>
+<details><summary>用在我的页面上</summary><p><label for="prompt">附上自己的截图，替换下方任务。</label></p><textarea id="prompt" rows="4" readonly>用 $uipicks-reference 评审这张截图。我的用户要完成【任务】。请用实际参考说明画面哪里偏重、哪种颜色抢了注意力，保留现有功能，给我可以同尺度对照的效果图和改动依据。</textarea><button id="copy" type="button">复制用法</button> <span id="copy-status" role="status"></span></details></div>
+</div></main>
 <script>
-  const notes = {
-    before: '各个数字使用接近的强度，适合逐项核对整张票。准备进站时，出发和检票口容易淹没在其他数字里。',
-    hierarchy: '信息间距沿用起点。只提高出发时间和检票口的视觉权重，抵达时间、车厢和座位仍可查找。',
-    grouping: '字号、字重与颜色沿用起点。缩短标签与对应数字的距离，拉开时间信息和乘车信息之间的距离。',
-    after: '发车时间和检票口承担进站任务。每个标签贴近自己的值，两排信息之间留出停顿。'
-  };
-  const ticket = document.getElementById('ticket');
-  document.querySelector('fieldset').addEventListener('change', event => {
-    const mode = event.target.value;
-    ticket.classList.toggle('has-hierarchy', mode === 'hierarchy' || mode === 'after');
-    ticket.classList.toggle('has-grouping', mode === 'grouping' || mode === 'after');
-    document.getElementById('observation').textContent = notes[mode];
-  });
-  document.getElementById('copy').addEventListener('click', async () => {
-    const prompt = document.getElementById('prompt');
-    const status = document.getElementById('copy-status');
-    try {
-      await navigator.clipboard.writeText(prompt.value);
-      status.textContent = '已复制';
-    } catch {
-      prompt.focus();
-      prompt.select();
-      status.textContent = '已选中文字，可用系统复制';
-    }
-  });
-</script>
-</body>
-</html>
+const field = id => document.getElementById(id);
+const selected = name => document.querySelector('input[name="'+name+'"]:checked').value;
+const notes = {
+ before:'各数字接近同级，容易逐项核对。路线集中写在左上方，两个时刻和各自车站需要来回对照。',
+ previous:'发车时间和检票口连续加重在左侧，右侧两行缺少对应的重量。单看强调项很清楚，退远看整张票会向左倒。',
+ hierarchy:'上一稿的主次实验。给左边两项加深、放大，组内距离保留原稿。',
+ grouping:'上一稿的分组实验。标签靠近自己的数字，字号与颜色保留原稿。',
+ blue:'两端站名和时间同级，检票口居中。墨蓝用于行程正文，浅蓝承托乘车信息，检票口数字用蓝色强调。',
+ warm:'保持同样的字形、位置和间距。纸色稍暖，乘车信息区使用浅砂色，便于单看用色是否合意。'
+};
+function render(){
+ const version=selected('version'), after=version==='after', previous=version==='previous', mode=selected('old'), palette=selected('palette');
+ field('ticket').hidden=!after;
+ field('legacy').hidden=after;
+ field('palette').hidden=!after;
+ field('old-options').hidden=!previous;
+ field('ticket').dataset.palette=palette;
+ field('legacy').classList.toggle('has-hierarchy',previous && mode!=='grouping');
+ field('legacy').classList.toggle('has-grouping',previous && mode!=='hierarchy');
+ field('observation').textContent=notes[after?palette:previous&&mode!=='both'?mode:version];
+}
+document.addEventListener('change',render);
+field('copy').addEventListener('click',async()=>{const prompt=field('prompt');try{await navigator.clipboard.writeText(prompt.value);field('copy-status').textContent='已复制'}catch{prompt.focus();prompt.select();field('copy-status').textContent='已选中文字，可用系统复制'}});
+render();
+</script></body></html>

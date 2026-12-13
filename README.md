@@ -18,6 +18,14 @@ npx skills add klosexf/uipicks-skill
 
 客户端是否需要重新加载 Skill，以它的实际提示为准。普通聊天网页未必支持本地安装。
 
+## 一次探索三种构图
+
+> 用 UIPicks 为我的菜谱详情页出三个方案。保留食材、用量、收藏、烹饪步骤和原画板尺寸。请把参考原图、来源和三稿放在一起。
+
+同一个人选晚餐、清点食材、在灶边接着做菜时，关心的信息和第一步操作都不同。Skill 先按三个场景分别找参考，画六张草图选三，再用同一份内容实现三个页面。交付前逐对复看主体区域、浏览顺序和操作入口。只有换色、换图或移动按钮的方案会退回重画。
+
+[查看三稿流程和可离线使用的复看工具](skills/uipicks-reference/references/three-layouts.md)。复看工具使用设计者测量的区域，成稿仍需看图和实际操作。指定单稿、局部精修或只试配色时按你的要求执行。
+
 ## 使用
 
 安装后直接提出需求，例如：
@@ -52,13 +60,15 @@ node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
 
 探索方向时，先确认用户来到界面要完成什么任务，再从真实案例或你提供的截图中指出值得借鉴的细节。每个方向说明适用人群、布局和主操作怎样变化，以及这样安排的代价。你可以先看文字方向，也可以直接要求按同一内容、状态和视口制作可比较的效果图。已选方向或给定品牌规范时，在相应约束内继续深化。
 
-美观、舒适度、整页协调、信息与操作、产品匹配、适配与状态分别评审。默认权重依次为 30%、25%、15%、15%、10%、5%，可按任务公开调整；参考案例与原创方案分别评分。分数是本次设计判断，缺失证据标为未核验，不冒充用户测试或客观审美排名。
+成稿会与同类产品的真实画面并排复看，逐项检查重心、节奏、排印和颜色。用户要求时可附同条件评分。缺少证据的项目会标为未核验。
 
 默认输出可打开的 HTML/CSS 预览与实际渲染的 PNG。概念图或可编辑设计稿使用调用方已有的图像或设计工具；这些工具不包含在 Skill 中。只改编用户提供图片时不强制市场检索，不编造查找记录；无渲染/出图能力时明确未生成效果图。选择后的实现、提交与发布按当前任务授权执行。
 
 完整流程见 [产品 UI 方案与效果图](skills/uipicks-reference/references/ui-design-workflow.md)。
 
 ## 版本与网站依赖
+
+2026-12-14 增加[三稿构图检查](skills/uipicks-reference/references/three-layouts.md)、[从零探索](skills/uipicks-reference/references/fresh.md)、[行业对标](skills/uipicks-reference/references/critique.md)和[界面质感样本](skills/uipicks-reference/references/materials.md)，同时核对画板宽高、关键状态和可用性。
 
 2026-11-28 增加 UI 精修流程。可以单独比较布局或视觉风格，也可以在既定方向内优化组件。主要参考说明适用条件与代价，选定的设计可以用样图和视觉规则延续到后续页面。
 
@@ -69,7 +79,7 @@ node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
 - `skills/uipicks-reference/SKILL.md`：Skill 入口。
 - `skills/uipicks-reference/references/research-guide.md`：随包评审与检索指南，包含参数及证据边界。
 - `skills/uipicks-reference/references/source-recommendations.md`：推荐资源网站时如何筛选平台、技术栈和用途，以及如何核对原站入口。
-- `skills/uipicks-reference/references/ui-design-workflow.md`：产品约束、六维评分、参考改编、方案制作、效果图输出与真实验收。
+- `skills/uipicks-reference/references/ui-design-workflow.md`：产品约束、逐稿对标、参考改编、方案制作、效果图输出与真实验收。
 - `skills/uipicks-reference/references/report-template.json`：未填写的查找记录模板，不能直接当成通过的案例。
 - `skills/uipicks-reference/scripts/validate-report.cjs`：无第三方依赖的只读 Node 校验器，不联网、不抓图、不修改记录。
 - 仅使用免费、无需登录或订阅的公开来源路径；图片留在原站。
@@ -82,9 +92,10 @@ node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
 ## 维护与验证
 
 ```sh
-node --test tests/check-reference-report.cjs
+node --test tests/check-reference-report.cjs tests/check-materials.cjs
+node tests/check-fresh.cjs
 ```
 
-结构与关联的 回归检查覆盖未知硬条件、错图取证、原站限制、重复案例、伪补查、SPA 路由及无工具降级。测试中的 example.org 和观察内容均为虚构数据，不能冒充实际找图结果。真实任务的人工盲评流程见 [找图质量评测](tests/reference-search-evaluation.md)；没有人工标注时不报告质量提升百分比。
+结构与关联的回归检查覆盖未知硬条件、错图取证、原站限制、重复案例、伪补查、SPA 路由及无工具降级。测试中的 example.org 和观察内容均为虚构数据，不能冒充实际找图结果。真实任务的人工盲评流程见 [找图质量评测](tests/reference-search-evaluation.md)；没有人工标注时不报告质量提升百分比。
 
 已安装的客户端需要更新本仓库的 Skill 文件，并按客户端要求重新加载；GitHub 更新不会自动替换每个客户端的本地副本。

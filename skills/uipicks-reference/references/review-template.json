@@ -1,0 +1,73 @@
+{
+  "mode": "revision",
+  "scopeReason": "",
+  "industry": "",
+  "context": "",
+  "material": "",
+  "task": "",
+  "platform": "",
+  "variants": [
+    "A",
+    "B",
+    "C"
+  ],
+  "functions": [],
+  "options": "",
+  "baseline": "原画板.json",
+  "guide": "DESIGN.md",
+  "sharedFiles": [],
+  "references": [
+    {
+      "candidateId": "",
+      "product": "",
+      "kind": "",
+      "image": "",
+      "source": "",
+      "region": "",
+      "takeaway": ""
+    }
+  ],
+  "master": {
+    "id": "B",
+    "screen": "",
+    "stateScreen": "",
+    "first": "",
+    "second": "",
+    "materialReview": "",
+    "benchmark": {
+      "product": "",
+      "observed": "",
+      "tradeoff": "",
+      "test": "",
+      "status": ""
+    },
+    "gap": "",
+    "adjustment": "",
+    "recheck": "",
+    "visual": {
+      "balance": {
+        "result": "",
+        "observation": ""
+      },
+      "rhythm": {
+        "result": "",
+        "observation": ""
+      },
+      "color": {
+        "result": "",
+        "observation": ""
+      },
+      "type": {
+        "result": "",
+        "observation": ""
+      }
+    },
+    "blockers": [],
+    "verdict": ""
+  },
+  "delivery": {
+    "boards": "成稿.json",
+    "screens": [],
+    "pairs": []
+  }
+}

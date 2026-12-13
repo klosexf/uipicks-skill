@@ -119,6 +119,32 @@ async function loadOnlineProfiles() {
   if(!response.ok) throw Error('读取在线来源目录失败：HTTP '+response.status);
   return response.json();
 }
+// A fallback can suggest sources to inspect, never promote a category to an exact hit.
+function discover(data, params) {
+  const hits=rankedSources(data, params);
+  if(hits.length || !params.query || params.site) return {hits};
+  const restricted=data.sources.filter(s=>!eligible(s) && sameIdentity(s,params.query))
+    .map(({name,id,access})=>({name,id,reason:access?.anonymousScope || '未核实匿名入口'}));
+  if(restricted.length) return {hits,restricted};
+  const q=normalize(params.query);
+  const suggestions=[];
+  const suggest=(filters,reason)=>{
+    const matches=rankedSources(data,filters);
+    if(matches.length) suggestions.push({filters,reason,total:matches.length,examples:matches.slice(0,5).map(s=>s.name)});
+  };
+  const short=q.replace(/(?:的)?(?:界面|页面|样式|实例|案例|设计图|参考图)$/,'').trim();
+  if(short && short!==q)suggest({...params,query:short},'缩短描述后复查');
+  const ios=/ios|iphone|苹果手机/.test(q), android=/android|安卓/.test(q);
+  const platforms=params.platform?[params.platform]:ios||android?[...(ios?['ios']:[]),...(android?['android']:[])]:
+    /手机|移动端|app|徒步|路线|弹层|筛选/.test(q)?['ios','android']:[undefined];
+  const material=params.material || (/图标/.test(q)?'icons':/配色/.test(q)?'palettes':/旋钮|组件|表格|弹层|抽屉/.test(q)?'components':'screens');
+  for(const platform of platforms){
+    const filters={...params,query:'',material};
+    if(platform)filters.platform=platform;
+    suggest(filters,'按平台与素材类型进入原站，用原需求逐件核对');
+  }
+  return {hits,suggestions};
+}
 async function main(argv) {
   const {values,positionals}=require('node:util').parseArgs({args:argv,allowPositionals:true,options:
     Object.fromEntries(['profiles','site','limit','offset','method',...Object.keys(facets)].map(key=>[key,{type:'string'}]))});
@@ -131,11 +157,11 @@ async function main(argv) {
   for (const [key,facet] of Object.entries({...facets,method:'methods'})) {
     if(values[key] && !Object.hasOwn(data.labels[facet],values[key])) throw Error('无效的 '+key+' 筛选');
   }
-  const hits=rankedSources(data,{...values,query});
-  console.log(JSON.stringify({query,checkedAt:data.checkedAt,total:hits.length,nextOffset:offset+limit<hits.length?offset+limit:null,
+  const {hits,...fallback}=discover(data,{...values,query});
+  console.log(JSON.stringify({query,...fallback,checkedAt:data.checkedAt,total:hits.length,nextOffset:offset+limit<hits.length?offset+limit:null,
     sources:hits.slice(offset,offset+limit).map(s=>({id:s.id,name:s.name,url:s.url,matchKind:s.matchKind,summary:s.summary,routes:s.matchingRoutes.map(r=>({url:r.url,purpose:r.purpose,matchKind:r.matchKind,scopes:r.scopes})),access:s.access}))},null,2));
 }
 if(typeof module!=='undefined' && module.exports) {
-  module.exports={rankedSources,usableRoutes,eligible};
+  module.exports={discover,rankedSources,usableRoutes,eligible};
   if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1;});
 }

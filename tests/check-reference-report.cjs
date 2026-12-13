@@ -175,6 +175,78 @@ test('explicit deep mode rejects a shallow legacy report', () => {
   } finally {fs.rmSync(dir, {recursive:true});}
 });
 
+test('unrestricted design preflight requires a verified shortlist and an original that lost the comparison', () => {
+  const report = fixture();
+  const [first, backup] = report.candidates;
+  report.scope.visualPool = {target:4};
+  for (const candidate of report.candidates) {
+    candidate.visualReview = {level:'original', designKey:candidate.id, imageId:candidate.id+'-image'};
+  }
+  for (const id of ['c', 'd']) {
+    const variant = structuredClone(first);
+    variant.id = id;
+    variant.canonicalUrl = 'https://example.org/cases/'+id;
+    variant.evidence[0] = {...variant.evidence[0], id:id+'-image', location:'https://example.org/'+id+'.png'};
+    variant.evidence[1] = {...variant.evidence[1], id:id+'-page', location:variant.canonicalUrl};
+    variant.originalCheck.evidenceIds = [id+'-page'];
+    variant.visualReview = {level:'original', designKey:id, imageId:id+'-image'};
+    variant.displayEvidenceIds = [id+'-image'];
+    variant.checks.forEach(check => {check.evidenceIds = [id+'-image'];});
+    report.candidates.push(variant);
+    report.recommendations.push({...report.recommendations[0], candidateId:id});
+  }
+  for (const search of report.searches) {
+    search.resultUrls = report.candidates.filter(item=>item.searchId===search.id).map(item=>item.canonicalUrl);
+  }
+  report.designBasis = {
+    style: {
+      sourceId:'example-library',
+      selectedGuide:'https://example.org/style-a/DESIGN.md',
+      options:[
+        {product:'Style A', guide:'https://example.org/style-a/DESIGN.md', decision:'采用照片和中性背景的分工'},
+        {product:'Style B', guide:'https://example.org/style-b/DESIGN.md', decision:'高密度布局与本次场景不符'}
+      ],
+      rules:[{section:'Surface',element:'路线正文',implementation:'奶油底与无影表面'}]
+    },
+    icons:{
+      mode:'library', sourceId:'example-icons', set:'Example Icons',
+      sourceUrl:'https://example.org/icons', licenseUrl:'https://example.org/license',
+      convention:'24×24 矢量网格，统一圆端描边',
+      items:[{name:'bookmark',control:'收藏按钮',original:'https://example.org/icons/bookmark'}]
+    }
+  };
+
+  const check = record => validateReport(record, {designPreflight:true});
+  assert.deepEqual(check(report).designPreflight, {ready:false, shortlistedDesigns:3, comparedOutDesigns:1});
+  assert.equal(check(report).crossSite.status,'retry');
+
+  const ungrounded = structuredClone(report);
+  ungrounded.designBasis.style.selectedGuide = 'https://example.org/unknown-guide.md';
+  delete ungrounded.designBasis.icons.items[0].original;
+  const errors = check(ungrounded).errors;
+  assert.ok(errors.some(error=>error.code==='design-style'));
+  assert.ok(errors.some(error=>error.path==='designBasis.icons.items.original'));
+  assert.equal(validateReport(ungrounded).valid, true);
+
+  const one = structuredClone(report);
+  one.recommendations = one.recommendations.slice(0,1);
+  one.candidates.filter(item=>['c','d'].includes(item.id)).forEach(item=>{item.decision='alternative';});
+  assert.equal(validateReport(one).valid, true);
+  assert.deepEqual(check(one).designPreflight, {ready:false, shortlistedDesigns:1, comparedOutDesigns:3});
+
+  const aliases = structuredClone(report);
+  aliases.candidates.filter(item=>item.decision==='recommend').forEach(item=>{item.visualReview.designKey='same';});
+  aliases.scope.visualPool.shortfall='同一布局的重复画面已合并';
+  assert.equal(validateReport(aliases).valid, true);
+  assert.equal(check(aliases).designPreflight.shortlistedDesigns, 1);
+  assert.equal(check(aliases).valid, false);
+
+  backup.visualReview.level = 'thumbnail';
+  report.scope.visualPool.shortfall = '备选仅看了缩略图';
+  assert.equal(validateReport(report).valid, true);
+  assert.deepEqual(check(report).designPreflight, {ready:false, shortlistedDesigns:3, comparedOutDesigns:0});
+});
+
 test('first request for three references uses the shipped deep-search template before any preference feedback', () => {
   const template = require('../skills/uipicks-reference/references/report-template.json');
   const report = fixture();
@@ -247,4 +319,139 @@ test('multiple states of one component count as one reviewed design and must use
     assert.ok(invalid.errors.some(error => error.code === 'visual-pool'));
     assert.equal(invalid.visualPool.qualifiedDesigns, 0);
   }
+});
+
+// Exercise the standalone installed workflow, including cases a dimension-only check misses.
+const {checkDesign}=require(path.join(path.dirname(script),'check-design.cjs'));
+function designFixture(t){
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'uipicks-master-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const write=(file,data)=>fs.writeFileSync(path.join(dir,file),typeof data==='string'||Buffer.isBuffer(data)?data:JSON.stringify(data));
+ const name=path.join(dir,'review.json'), size={width:1,height:1};
+ const board={id:'D',variant:'B',origin:'existing',kind:'fixed',state:'Default',baseline:size,target:size};
+ const visual=Object.fromEntries(['type','color','rhythm','balance'].map(k=>[k,{result:'相当',observation:k}]));
+ const b={screen:'A.png',id:'B',verdict:'通过',visual};
+ const r={task:'Route profile',platform:'iOS',mode:'revision',scopeReason:'fixed direction',baseline:'before.json',guide:'guide.md',sharedFiles:['theme.css'],variants:['B'],
+ references:[{source:'example',image:'original.png',region:'header',takeaway:'placement'}],
+ master:{...b,stateScreen:'state.png',first:'name',second:'route',gap:'bad wrap',adjustment:'group',recheck:'fits',blockers:[]},delivery:{boards:'after.json',screens:[]}};
+ const ios={environment:'test fixture',textScale:'125%'};
+ for (const k of ['bottom','text','sheet','icons'])ios[k]={result:'通过',operation:k,evidence:'record.txt'};
+ const final={...b,difference:'hierarchy',action:'plan',iconReview:'bookmark',ios};
+ const after={artboards:[{...board,output:{...size,png:b.screen},content:{checked:'route',reachable:true,firstVisible:true}}]};
+ write('before.json',{artboards:[board]});
+ for (const file of ['theme.css','guide.md','record.txt','original.png','state.png'])write(file,file);
+ write('A.png',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9DvVQAAAAASUVORK5CYII=','base64'));
+ function run(stage){write('review.json',r);write('after.json',after);return checkDesign('--'+stage,name)}
+ return {r,after,final,write,run,pass(){assert.equal(run('master').status,'ready');r.delivery.screens=[final];assert.equal(run('delivery').status,'ready')}};
+}
+test('缺少四项对标或有关键退步时不形成母稿凭据',t=>{
+ const {r,run}=designFixture(t);const color=r.master.visual.color;
+ delete r.master.visual.color; assert.equal(run('master').status,'invalid');
+ r.master.visual.color={...color,result:'退步'};assert.equal(run('master').status,'invalid');
+ Object.assign(r.master.visual.color,{critical:false,tradeoff:'less contrast on decoration'});
+ r.master.blockers=['hidden']; assert.equal(run('master').status,'invalid');
+ r.master.blockers=[];assert.equal(run('master').status,'ready');
+});
+test('拒绝母稿和压力图用同一个文件，拒绝尺寸错误',t=>{
+ const {r,run}=designFixture(t);
+ r.master.stateScreen=r.master.screen;assert.equal(run('master').status,'invalid');
+ r.master.stateScreen='state.png';r.master.scale=2;assert.equal(run('master').status,'invalid');
+});
+test('不能绕过母稿验收或在通过后偷换样式',t=>{
+ const f=designFixture(t);f.r.delivery.screens=[f.final];assert.equal(f.run('delivery').status,'invalid');
+ f.r.delivery.screens=[];f.pass();f.write('theme.css','new');assert.equal(f.run('delivery').status,'invalid');
+});
+test('首屏被遮挡、清单漏项或重写目标时阻止交付',t=>{
+ const f=designFixture(t);f.pass();const a=f.after.artboards[0];
+ a.content.firstVisible=false;assert.equal(f.run('delivery').status,'invalid');a.content.firstVisible=true;
+ a.target={width:1,height:2};assert.equal(f.run('delivery').status,'invalid');
+ f.after.artboards=[];assert.equal(f.run('delivery').status,'invalid');
+});
+test('逐项保留 iOS 未核验、失败、无证据及缺稿结果',t=>{
+ const f=designFixture(t);f.pass();const x=f.final.ios.sheet;
+ x.result='未核验';assert.deepEqual(f.run('delivery').unverified,['B sheet']);assert.equal(f.run('delivery').status,'limited');
+ x.result='失败';assert.equal(f.run('delivery').status,'invalid');
+ x.result='通过';x.evidence='missing';assert.equal(f.run('delivery').status,'invalid');
+ f.r.delivery.screens=[];assert.equal(f.run('delivery').status,'invalid');
+});
+
+const {reviewSources,plan:sourcePlan}=require('../skills/uipicks-reference/scripts/review-sources.cjs');
+function openResearchFixture(){
+  const snapshot={checkedAt:'2026-12-13',sources:Array.from({length:9},(_,i)=>({
+    id:'s'+i,url:'https://s'+i+'.example/',eligible:true,materials:i===8?['icons']:['screens'],platforms:['ios']
+  }))};
+  const report={coverage:sourcePlan(snapshot,'ios'),candidates:[],searches:[],recommendations:[],challenge:{}};
+  report.coverage.rows.forEach((row,i)=>{
+    row.status='case-reviewed';
+    const search={id:'q'+i,sourceId:row.id,url:snapshot.sources[i].url+'maps/',status:'ok',depth:'results',round:i<4?'initial':'challenge',resultUrls:[]};
+    report.searches.push(search);
+    for(let n=0;n<14;n++){
+      const id='i'+i+'x'+n,location=search.url+n+'.png';
+      search.resultUrls.push(location);
+      const decision=n===0?'recommend':n===1?'alternative':'reject';
+      const c={id,sourceId:row.id,searchId:search.id,evidence:[{kind:'image',id,location}],decision,
+        visualReview:{imageId:id,designKey:id,level:n<7?'original':'thumbnail'},checks:[{status:n<2?'pass':'fail'}],
+        assessments:{functional:{result:'pass',reason:'位置对应'},aesthetic:{result:'pass',reason:'色彩层级'}}};
+      report.candidates.push(c);
+      if(n===0&&i<8)report.recommendations.push({candidateId:id,track:i%2?'functional':'aesthetic',region:'地图'});
+      if(i===8)c.decision='reject';
+    }
+  });
+  return {snapshot,report};
+}
+test('开放设计只计真实图库，同域入口合并，图标不计',()=>{
+  const {report,snapshot}=openResearchFixture();
+  const valid=reviewSources(report,snapshot);
+  assert.equal(valid.status,'ready');
+  assert.deepEqual(valid.counts,{searched:8,libraries:8,images:112,designs:56,qualified:16});
+  snapshot.sources[0].url=snapshot.sources[1].url;
+  report.searches[0].url=report.searches[1].url;
+  assert.equal(reviewSources(report,snapshot).counts.searched,7);
+  assert.equal(reviewSources(report,snapshot).status,'retry');
+});
+test('有入口而无实际作品则指定回查站点，文档不能替代图库',()=>{
+  const {report,snapshot}=openResearchFixture();
+  report.searches[1].depth='entry';
+  const result=reviewSources(report,snapshot);
+  assert.equal(result.status,'retry');assert.equal(result.next[0].id,'s1');
+  assert.equal(result.counts.libraries,7);
+  report.coverage.rows[8].role='core';
+  assert.ok(reviewSources(report,snapshot).problems.some(e=>e.code==='wrong-source'));
+});
+test('功能与审美须分别给出取舍，同时要有未入选对手',()=>{
+  const {report,snapshot}=openResearchFixture();
+  report.candidates[2].assessments.aesthetic.reason='位置对应';
+  assert.ok(reviewSources(report,snapshot).problems.some(e=>e.code==='separate-review'));
+  for(const c of report.candidates.filter(c=>c.decision==='alternative'))c.assessments.aesthetic.result='reject';
+  assert.ok(reviewSources(report,snapshot).problems.some(e=>e.code==='compare-track'));
+  report.candidates[0].assessments.aesthetic.result='reject';
+  assert.ok(reviewSources(report,snapshot).problems.some(e=>e.code==='track-mismatch'));
+});
+test('同站翻页、全重复图片、缺少新图库不能算独立补查',()=>{
+  const {report,snapshot}=openResearchFixture();
+  for(const c of report.candidates.slice(56))c.visualReview.designKey=report.candidates[1].id;
+  const review=reviewSources(report,snapshot);
+  assert.equal(review.counts.designs,28);
+  assert.ok(review.problems.some(p=>p.code==='new-gallery'));
+  assert.ok(review.problems.some(p=>p.code==='duplicate-source'));
+});
+test('集中度超过四成须有异站核图和比较结论，未完成不放行',()=>{
+  const {report,snapshot}=openResearchFixture();
+  for(let i=0;i<70;i++){
+    const c=structuredClone(report.candidates[4]);
+    c.id=c.visualReview.designKey='extra'+i;c.evidence[0].location+='?extra='+i;report.candidates.push(c);
+  }
+  const review=reviewSources(report,snapshot);
+  assert.equal(review.status,'retry');
+  assert.ok(review.dominant.includes('s0.example'));
+  report.challenge.concentration={'s0.example':'独立比较了地图、图表与同类布局，新来源缺少对应状态'};
+  assert.equal(reviewSources(report,snapshot).status,'ready');
+});
+test('确有阻碍时仅允许有限说明，不能给缺独立判断的记录放行',()=>{
+  const {report,snapshot}=openResearchFixture();
+  report.scope={stopReason:'access-limited',limitEvidence:'访问限制详见 q4 至 q7',gaps:['其他站无法打开']};
+  for(const s of report.searches.slice(4)){s.status='blocked';s.note='受限';}
+  assert.equal(reviewSources(report,snapshot).status,'limited');
+  delete report.candidates[0].assessments;
+  assert.equal(reviewSources(report,snapshot).status,'retry');
 });

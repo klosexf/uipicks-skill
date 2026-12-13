@@ -1,7 +1,8 @@
 'use strict';
 
+const {reviewSources}=require('./review-sources.cjs');
 // Read-only structural checks. No network, image recognition or model calls.
-function validateReport(input) {
+function validateReport(input, {designPreflight = false, profiles, crossSite = false} = {}) {
   const errors=[], warnings=[];
   const issue=(code,at,message)=>errors.push({code,path:at,message});
   const warn=(code,message)=>warnings.push({code,message});
@@ -235,7 +236,79 @@ function validateReport(input) {
   const sources=new Set(searches.filter(item=>object(item)&&item.status==='ok'&&text(item.sourceId)).map(item=>item.sourceId)).size;
   if (sources<3) warn('below-target','成功检索的来源不足三个，交付时说明实际覆盖和限制。');
   if (!recommendations.length) warn('no-recommendations','当前没有可交付主推荐，请说明需求或工具缺口。');
-  return {valid:errors.length===0,errors,warnings,...(visualPool ? {visualPool} : {}),counts:{sources,searches:searches.length,candidates:candidates.length,viewedCandidates,recommendations:recommendations.length},
+  const cross=(designPreflight||crossSite) && reviewSources(report,profiles);
+  if(cross) errors.push(...cross.problems);
+  let preflight;
+  if (designPreflight) {
+    const selected = new Set();
+    const finalists = new Set();
+    for (const id of recommendedIds) {
+      const candidate = candidateById.get(id);
+      if (!candidate) continue;
+      const review = candidate.visualReview;
+      if (review?.level !== 'original' || !text(review.designKey)) continue;
+      if (selected.has(review.designKey)) issue('duplicate-design','recommendations','相同设计不能重复入选');
+      selected.add(review.designKey);
+      if (candidate.originalCheck?.status === 'opened') finalists.add(review.designKey);
+    }
+    const comparedOut = Math.max(0, (visualPool?.originalDesigns ?? 0) - selected.size);
+    if (!visualPool) issue('design-preflight', 'scope.visualPool', '出图前须记录实际查看的候选池。');
+    if (challenge.status !== 'completed') issue('design-preflight', 'challenge', '出图前须完成独立补查并记录取舍。');
+    if (finalists.size < 3) issue('design-preflight', 'recommendations', '出图前至少精选 3 个不同设计，每个都须打开原始出处并放大看图。');
+    if (comparedOut < 1) issue('design-preflight', 'candidates', '候选池须至少有 1 个放大比较过但未入选的不同设计。');
+
+    const style = report.designBasis?.style;
+    const mode = style?.mode ?? 'explore';
+    if (['project','supplied'].includes(mode)) {
+      url(style.selectedGuide, 'designBasis.style.selectedGuide', true);
+      if (!text(style.reason)) issue('design-style','designBasis.style.reason','须注明继承或指定的范围');
+    } else {
+    if (mode !== 'explore') issue('design-style','designBasis.style.mode','未知风格模式');
+    const guides = new Set(), products = new Set();
+    for (const option of Array.isArray(style?.options) ? style.options : []) {
+      if (!text(option?.product) || !text(option.decision)) {
+        issue('design-style', 'designBasis.style.options', '每个风格候选须说明产品和取舍。');
+        continue;
+      }
+      products.add(option.product.trim().toLowerCase());
+      const guide = url(option.guide, 'designBasis.style.options.guide');
+      if (guide) guides.add(guide);
+    }
+    const selectedGuide = style?.selectedGuide && url(style.selectedGuide, 'designBasis.style.selectedGuide');
+    if (!text(style?.sourceId) || guides.size < 2 || products.size < 2 || !guides.has(selectedGuide)) {
+      issue('design-style', 'designBasis.style', '须记录 UIPicks 来源，并从至少两份产品 DESIGN.md 中选定主风格。');
+    }
+    }
+    if (!Array.isArray(style?.rules) || !style.rules.length || style.rules.some(rule =>
+      !text(rule?.section) || !text(rule.element) || !text(rule.implementation))) {
+      issue('design-style', 'designBasis.style.rules', '须记录具体章节、影响的区域和本稿实现。');
+    }
+
+    if(report.designBasis?.areas !== undefined){
+      const areas=strings(report.designBasis.areas,'designBasis.areas');
+      if(!areas.length || areas.some(area=>!Array.isArray(style?.rules)||!style.rules.some(rule=>rule?.element===area)))
+        issue('design-style','designBasis.areas','逐一关联本次实际改变的区域');
+    }
+    const icons = report.designBasis?.icons;
+    if (icons?.mode === 'library') {
+      url(icons.sourceUrl, 'designBasis.icons.sourceUrl', true);
+      url(icons.licenseUrl, 'designBasis.icons.licenseUrl', true);
+      if (!text(icons.sourceId) || !text(icons.set) || !text(icons.convention) ||
+          !Array.isArray(icons.items) || !icons.items.length) {
+        issue('design-icons', 'designBasis.icons', '须记录图标库、图标规范和实际使用清单。');
+      }
+      for (const item of Array.isArray(icons.items) ? icons.items : []) {
+        if (!text(item?.name) || !text(item.control)) {
+          issue('design-icons', 'designBasis.icons.items', '每个图标须记录官方名称和使用位置或状态。');
+        }
+        url(item?.original, 'designBasis.icons.items.original', true);
+      }
+    } else if (icons?.mode !== 'none' || !text(icons.reason)) {
+      issue('design-icons', 'designBasis.icons', '须记录图标库出处；确实无需图标时须说明原因。');
+    }
+    preflight = {ready:errors.length===0, shortlistedDesigns:finalists.size, comparedOutDesigns:comparedOut};
+  }
+  return {valid:errors.length===0,errors,warnings,...(cross?{crossSite:cross}:{}),...(visualPool ? {visualPool} : {}),...(preflight ? {designPreflight:preflight} : {}),counts:{sources,searches:searches.length,candidates:candidates.length,viewedCandidates,recommendations:recommendations.length},
     limitations:['结构与关联校验，不验证图片内容、工具记录真实性或全网最优。','需求是否完整、审美和排序质量仍需实际看图与人工任务评测。']};
 }
 
@@ -289,22 +362,52 @@ if (require.main===module) {
   let result;
   try {
     const args=process.argv.slice(2);
+    const designPreflight=args.at(-1)==='--design-preflight';
     const requirePool=args.at(-1)==='--visual-pool';
-    if(requirePool) args.pop();
+    if (requirePool || designPreflight) args.pop();
     const coverageMode=args.length===3 && args[1]==='--coverage';
-    if (args.length!==1 && !coverageMode) throw new Error('用法：node validate-report.cjs report.json [--coverage profiles.json] [--visual-pool]');
+    if (args.length!==1 && !coverageMode) throw new Error('用法：node validate-report.cjs report.json [--coverage profiles.json] [--visual-pool | --design-preflight]');
     const fs=require('node:fs'), file=args[0];
     if (fs.statSync(file).size>2*1024*1024) throw new Error('记录超过 2 MiB，请保留本次必要证据。');
     const report=JSON.parse(fs.readFileSync(file,'utf8'));
-    result=validateReport(report);
+    const snapshot=coverageMode?JSON.parse(fs.readFileSync(args[2],'utf8')):undefined;
+    result=validateReport(report, {designPreflight,profiles:snapshot,crossSite:requirePool&&coverageMode&&report.coverage?.rows?.some(r=>r?.role==='core'||r?.role==='adjacent')});
     if(requirePool && !result.visualPool) {
       result.errors.push({code:'visual-pool',path:'scope.visualPool',message:'本次深查缺少作品池记录'});
       result.valid=false;
     }
+    if(designPreflight && !coverageMode) {
+      result.errors.push({code:'coverage-required',path:'coverage',message:'开放出图缺少来源快照，只能提供受限草案'});
+    }
     if(coverageMode){
-      const snapshot=JSON.parse(fs.readFileSync(args[2],'utf8'));
+
+      if(designPreflight){
+        for(const key of ['style','icons']){
+          const basis=report.designBasis?.[key];
+          if(!basis || (key==='style' && ['project','supplied'].includes(basis.mode)) || (key==='icons' && basis.mode==='none'))continue;
+          if(!snapshot.sources.some(s=>s.eligible===true && s.id===basis.sourceId) && !(typeof basis.externalReason==='string' && basis.externalReason.trim()) && !(key==='icons' && basis.sourceId==='project')) {
+            result.errors.push({code:'design-source',path:'designBasis.'+key,message:'来源须在可用快照中，站外补充写 externalReason'});
+          }
+        }
+      }
       const coverage=validateCoverage(report,snapshot);
       result.errors.push(...coverage.errors);result.valid=result.errors.length===0;result.sourceCoverage=coverage.counts;
+      if (result.designPreflight) result.designPreflight.ready=result.valid;
+    }
+    if(designPreflight){
+      if(!Array.isArray(report.designBasis?.areas) || !report.designBasis.areas.length) result.errors.push({code:'design-style',path:'designBasis.areas',message:'列出实际改变的区域'});
+      if(report.scope?.visualPool?.target<50 && !report.scope.visualPool.targetReason?.trim())result.errors.push({code:'target-reason',path:'scope.visualPool.targetReason',message:'目标低于常见题材基准须注明范围或用户要求'});
+      result.valid=!result.errors.length;
+      result.designPreflight.ready=result.valid;
+      const restricted=result.errors.every(e=>['coverage-required','design-preflight'].includes(e.code)) &&
+        result.designPreflight.shortlistedDesigns>0 && (report.scope?.gaps?.length || !coverageMode);
+      result.status=result.valid?'ready':restricted?'limited':'invalid';
+    }
+    if(result.crossSite){
+      const structural=result.errors.some(e=>!result.crossSite.problems.includes(e)&&!['design-preflight','first-search-depth'].includes(e.code));
+      if(result.valid)result.status='ready';
+      else if(!structural&&result.crossSite.problems.length)result.status=result.crossSite.status;
+      else if(!result.status)result.status='invalid';
     }
   } catch (error) {result={valid:false,errors:[{code:'input',path:'$',message:error instanceof SyntaxError?'JSON 格式无效。':error.message}]};}
   process.stdout.write(JSON.stringify(result,null,2)+'\n');
