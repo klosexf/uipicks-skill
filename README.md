@@ -26,6 +26,16 @@ npx skills add klosexf/uipicks-skill
 
 [查看三稿流程和可离线使用的复看工具](skills/uipicks-reference/references/three-layouts.md)。复看工具使用设计者测量的区域，成稿仍需看图和实际操作。指定单稿、局部精修或只试配色时按你的要求执行。
 
+## Mac 和网页怎么验收
+
+> 用 UIPicks 设计一个 Mac 个人知识库。按找回笔记、专注阅读和凭封面查找三种场景出稿。保留搜索与星标，缩窄窗口再恢复时检查选中的笔记。
+
+- **Mac 应用**　实测窗口缩放、面板切换、快捷键、外观与当前对象操作。用浏览器模拟窗口时，交付结果会标明限制。
+- **官网和落地页**　检查宽窄重排、放大文字、键盘、减少动态效果，以及从首屏承诺到操作结果的路径。
+- **数据后台和 Web 工具**　检查重排、放大文字、键盘、筛选与数据一致性、异常恢复。切换周期后继续按 Tab，核实焦点位置。
+
+按[平台规范和验收示例](skills/uipicks-reference/references/desktop-web.md)记录运行环境、主画板、第二种宽度和操作截图。母稿与其余各稿分别验收。缺少运行条件时只能交付标明未测项目的预览。校验脚本检查文件和记录之间的对应关系，审美与操作仍需真实查看和验证。
+
 ## 使用
 
 安装后直接提出需求，例如：
@@ -68,6 +78,8 @@ node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
 
 ## 版本与网站依赖
 
+2026-12-14 补齐 [Mac 和网页的设计规范及专项验收](skills/uipicks-reference/references/desktop-web.md)。新增桌面效率、创作工具和商业分析三个行业样本。
+
 2026-12-14 增加[三稿构图检查](skills/uipicks-reference/references/three-layouts.md)、[从零探索](skills/uipicks-reference/references/fresh.md)、[行业对标](skills/uipicks-reference/references/critique.md)和[界面质感样本](skills/uipicks-reference/references/materials.md)，同时核对画板宽高、关键状态和可用性。
 
 2026-11-28 增加 UI 精修流程。可以单独比较布局或视觉风格，也可以在既定方向内优化组件。主要参考说明适用条件与代价，选定的设计可以用样图和视觉规则延续到后续页面。
@@ -92,7 +104,7 @@ node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
 ## 维护与验证
 
 ```sh
-node --test tests/check-reference-report.cjs tests/check-materials.cjs
+node --test tests/check-reference-report.cjs tests/check-materials.cjs tests/check-platform.cjs
 node tests/check-fresh.cjs
 ```
 

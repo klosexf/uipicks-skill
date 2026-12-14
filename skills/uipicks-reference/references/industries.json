@@ -94,5 +94,41 @@
     "alternative": "cooking steps ingredients",
     "check": "人数变化后逐项核对用量和单位，放大后查看最后一项",
     "risk": "漏掉屏幕下方食材，照片盖住份量选择"
+  },
+  {
+    "id": "knowledge",
+    "industry": "桌面效率",
+    "page": "个人知识库",
+    "product": "UpNote",
+    "url": "https://snaps.design/apps/upnote?device=mac",
+    "order": "定位 → 精读 → 关联",
+    "query": "mac notes sidebar",
+    "alternative": "notebook collection",
+    "check": "搜索跳到第二项，缩窗再恢复并检查所选条目",
+    "risk": "错栏或切换丢稿"
+  },
+  {
+    "id": "creative",
+    "industry": "创作工具",
+    "page": "创作入口",
+    "product": "Artboard Studio",
+    "url": "https://supahero.io/hero/artboard-studio",
+    "order": "作品 → 借用样式 → 试做",
+    "query": "creative studio",
+    "alternative": "gallery remix",
+    "check": "键盘选择一个作品，核对带入的提示词与反馈",
+    "risk": "案例与实产混淆"
+  },
+  {
+    "id": "operations",
+    "industry": "商业分析",
+    "page": "运营台",
+    "product": "shadcn ui",
+    "url": "https://ui.shadcn.com/blocks",
+    "order": "周期 → 差异 → 核对明细",
+    "query": "sales dashboard",
+    "alternative": "order issue queue",
+    "check": "改变时间与筛选，按渠道重算并清空无结果",
+    "risk": "不同范围的数字被放在一起"
   }
 ]

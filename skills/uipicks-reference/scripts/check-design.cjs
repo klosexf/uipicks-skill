@@ -98,13 +98,15 @@ function checkDesign(stage,filename){
     };
     if(r.material)require('./critique.cjs').inspect(r,s,read(r.material),read(r.research),img,need);
   };
+  const platform=require('./platform.cjs');
+  platform.check(r,before,pre,file,need,unverified,hashes);
   compare(pre,true);
   for(const k of ['first','second','gap','adjustment','recheck'])need(text(pre[k]),'母稿缺 '+k);
   need(pre.verdict==='通过'&&Array.isArray(pre.blockers)&&!pre.blockers.length,'母稿仍有阻塞问题');
   const {delivery,...frozen}=r;
   if(stage==='--delivery')need(file(r.baseline)!==file(delivery.boards),'不能用成稿覆盖原画板清单');
   const fingerprint=digest(JSON.stringify({frozen,hashes}));
-  if(stage==='--master'&&!errors.length){
+  if(stage==='--master'&&!errors.length&&!unverified.length){
     if(delivery?.screens?.length)throw Error('先独立验收母稿，再填写交付记录');
     const tmp=receipt+'.'+process.pid+'.tmp';
     fs.writeFileSync(tmp,JSON.stringify({fingerprint,benchmark:!!critique,checkedAt:new Date().toISOString()},null,2),{flag:'wx'});
@@ -126,6 +128,8 @@ function checkDesign(stage,filename){
       need(text(screen.difference)&&text(screen.iconReview)&&text(screen.action)&&screen.verdict==='通过',id+' 逐稿复核未通过');
       if(r.material&&r.mode!=='revision')need(text(screen.materialReview),id+' 缺实际质感差异与降级复核');
       visual(screen.visual,id);
+      if(id!==pre.id)platform.check(r,before,screen,file,need,unverified);
+      else if(before.profile)need(screen.platformCheck?.report===pre.platformCheck?.report,'母稿平台记录不一致');
       if(id!==pre.id)compare(screen,false);
       else if(critique&&screen.benchmark)need(JSON.stringify(screen.benchmark)===JSON.stringify(pre.benchmark),'母稿对照记录不一致');
       const sha=proof(screen.screen,id+' 截图');

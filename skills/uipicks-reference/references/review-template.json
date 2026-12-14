@@ -63,7 +63,10 @@
       }
     },
     "blockers": [],
-    "verdict": ""
+    "verdict": "",
+    "platformCheck": {
+      "report": ""
+    }
   },
   "delivery": {
     "boards": "成稿.json",

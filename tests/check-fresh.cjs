@@ -137,7 +137,8 @@ const {preferences,library:sectors}=require(dir+'scripts/critique.cjs')
 const signal={page:'unit-test',axis:'layout',feature:'aligned',evidence:'1',reason:'compare',vote:'keep'}
 const record={project:'alpha',consent:true,signals:[signal,signal,{...signal,page:'other'}]}
 const pref=()=>preferences(record,'alpha','unit-test','open')
-assert.equal(new Set(sectors.map(s=>s.id)).size,8)
+assert.equal(new Set(sectors.map(s=>s.id)).size,sectors.length)
+for(const id of ['finance','health','sport','education','social','shop','audio','recipe','knowledge','creative','operations'])assert(sectors.some(s=>s.id===id),id)
 assert.equal(pref()[0].examples,1)
 assert.equal(pref()[0].decision,'keep')
 assert.throws(()=>preferences(record,'beta','unit-test','open'))
