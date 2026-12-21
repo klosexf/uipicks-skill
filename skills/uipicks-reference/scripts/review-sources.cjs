@@ -24,6 +24,7 @@ function reviewSources(report,snapshot){
   const problems=[],todo=[],fail=(code,message)=>problems.push({code,path:'coverage',message});
   const fmt=(n,min,what)=>{if(n<min)fail('search-depth',what+' '+n+'/'+min+'，还差 '+(min-n))};
   const registry=new Map(),seen=new Set(),images=new Set(),originals=new Set(),missing=[],unclassified=[];
+  const supplements=[];
   const tracks={functional:[],aesthetic:[]},selected={functional:[],aesthetic:[]};
   function group(id){
     const site=sites.get(id),key=host(site?.url)||id;
@@ -57,6 +58,13 @@ function reviewSources(report,snapshot){
     if(!v||!s||s.status!=='ok'||s.sourceId!==id)continue;
     const img=list(c.evidence).find(e=>e.kind==='image'&&e.id===v.imageId);
     if(!img||!text(img.location)||!text(v.designKey))continue;
+    // Extra public works can explain a choice but never fill a catalog quota.
+    if(snapshot&&!snapshot.sources.some(site=>site.id===id||host(site.url)===host(s.url))&&
+       host(s.url)&&id===host(s.url)&&host(c.canonicalUrl)===id&&s.depth==='results'&&
+       s.resultUrls?.includes(c.canonicalUrl)&&v.level==='original'&&host(img.location)){
+      supplements.push({id:c.id,source:id,url:c.canonicalUrl});
+      continue;
+    }
     // A classified report cannot use an entry, an unrelated domain or a missing depth as an original.
     if(!allowed(id)||(roles.get(id)&&s.depth!=='results')||
        (s.depth&&snapshot&&host(s.url)!==host(sites.get(id)?.url))){
@@ -128,7 +136,7 @@ function reviewSources(report,snapshot){
     }
     for(const issue of problems)next.push({action:issue.message});
   }
-  return {status:!problems.length?'ready':exhausted?'limited':'retry',counts,stats,tracks,selected,
+  return {status:!problems.length?'ready':exhausted?'limited':'retry',counts,stats,tracks,selected,supplements,
     dominant:dominant.map(g=>g.site),newLibraries:added.map(g=>g.site),next,problems};
 }
 if(require.main===module){

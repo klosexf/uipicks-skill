@@ -358,20 +358,9 @@ function validateCoverage(report, profiles) {
   return {errors,counts};
 }
 
-if (require.main===module) {
-  let result;
-  try {
-    const args=process.argv.slice(2);
-    const designPreflight=args.at(-1)==='--design-preflight';
-    const requirePool=args.at(-1)==='--visual-pool';
-    if (requirePool || designPreflight) args.pop();
-    const coverageMode=args.length===3 && args[1]==='--coverage';
-    if (args.length!==1 && !coverageMode) throw new Error('用法：node validate-report.cjs report.json [--coverage profiles.json] [--visual-pool | --design-preflight]');
-    const fs=require('node:fs'), file=args[0];
-    if (fs.statSync(file).size>2*1024*1024) throw new Error('记录超过 2 MiB，请保留本次必要证据。');
-    const report=JSON.parse(fs.readFileSync(file,'utf8'));
-    const snapshot=coverageMode?JSON.parse(fs.readFileSync(args[2],'utf8')):undefined;
-    result=validateReport(report, {designPreflight,profiles:snapshot,crossSite:requirePool&&coverageMode&&report.coverage?.rows?.some(r=>r?.role==='core'||r?.role==='adjacent')});
+function validateTask(report,snapshot,{designPreflight=false,requirePool=false}={}){
+    const coverageMode=!!snapshot;
+    const result=validateReport(report, {designPreflight,profiles:snapshot,crossSite:requirePool&&coverageMode&&report.coverage?.rows?.some(r=>r?.role==='core'||r?.role==='adjacent')});
     if(requirePool && !result.visualPool) {
       result.errors.push({code:'visual-pool',path:'scope.visualPool',message:'本次深查缺少作品池记录'});
       result.valid=false;
@@ -409,8 +398,25 @@ if (require.main===module) {
       else if(!structural&&result.crossSite.problems.length)result.status=result.crossSite.status;
       else if(!result.status)result.status='invalid';
     }
+    return result;
+}
+
+if (require.main===module) {
+  let result;
+  try {
+    const args=process.argv.slice(2);
+    const designPreflight=args.at(-1)==='--design-preflight';
+    const requirePool=args.at(-1)==='--visual-pool';
+    if (requirePool || designPreflight) args.pop();
+    const coverageMode=args.length===3 && args[1]==='--coverage';
+    if (args.length!==1 && !coverageMode) throw new Error('用法：node validate-report.cjs report.json [--coverage profiles.json] [--visual-pool | --design-preflight]');
+    const fs=require('node:fs'), file=args[0];
+    if (fs.statSync(file).size>2*1024*1024) throw new Error('记录超过 2 MiB，请保留本次必要证据。');
+    const report=JSON.parse(fs.readFileSync(file,'utf8'));
+    const snapshot=coverageMode?JSON.parse(fs.readFileSync(args[2],'utf8')):undefined;
+    result=validateTask(report,snapshot,{designPreflight,requirePool});
   } catch (error) {result={valid:false,errors:[{code:'input',path:'$',message:error instanceof SyntaxError?'JSON 格式无效。':error.message}]};}
   process.stdout.write(JSON.stringify(result,null,2)+'\n');
   if (!result.valid) process.exitCode=1;
 }
-module.exports={validateReport,validateCoverage};
+module.exports={validateReport,validateCoverage,validateTask};

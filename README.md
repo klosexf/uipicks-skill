@@ -18,6 +18,19 @@ npx skills add klosexf/uipicks-skill
 
 客户端是否需要重新加载 Skill，以它的实际提示为准。普通聊天网页未必支持本地安装。
 
+## 把四项工作放进一次评审
+
+可以单独提一项，也可以把下面这段话连同截图发给 AI。
+
+> 用 UIPicks 改版这个天气页，保留数据和画板尺寸。找真实页面，标出原图细节在成稿中的位置。让我试用横向翻页和纵向列表，比较选中晚 8 点并在顶部显示预报需要几步。另找一套天气图标，列清下载入口、缺项和许可。
+
+- [截图改版](skills/uipicks-reference/references/ui-design-workflow.md)会结合原图核对画板、信息层级和关键状态。
+- [页面参考](skills/uipicks-reference/references/page-references.md)可以放大对照、挑选细节、记录取舍并导出清单。
+- [交互比较](skills/uipicks-reference/references/compare-interactions.md)支持试用两条路径，分别记录目标、误选恢复和测量限制。
+- [资源对照](skills/uipicks-reference/references/source-recommendations.md)逐项核实实际入口、素材和许可。缺项会单独说明。
+
+安装后可以先打开[随包阅读器示例](skills/uipicks-reference/assets/reader.html)。要把本次成果汇总到同一个离线页面，请让 AI 按[项目评审指南](skills/uipicks-reference/references/studio.md)生成评审页。校验脚本需要 Node.js 18 或更高版本，自动操作测试还需可用的 Playwright 与浏览器。
+
 ## 一次探索三种构图
 
 > 用 UIPicks 为我的菜谱详情页出三个方案。保留食材、用量、收藏、烹饪步骤和原画板尺寸。请把参考原图、来源和三稿放在一起。
@@ -78,6 +91,8 @@ node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
 
 ## 版本与网站依赖
 
+2026-12-21 增加[检索复核与逐屏盲评](skills/uipicks-reference/references/blind-review.md)。完整 App 改版至少检索 8 站、从 5 个来源取得可辨图片，去重初看 100 项、放大精读 50 项、重点比较 12 项，精选 4 至 8 项。整体对标近一年的真实应用，较早案例可借用局部。自评与独立评分逐屏取低值，低于 9 分退回。缺少独立复核或证据不足时只交受限草案。
+
 2026-12-14 补齐 [Mac 和网页的设计规范及专项验收](skills/uipicks-reference/references/desktop-web.md)。新增桌面效率、创作工具和商业分析三个行业样本。
 
 2026-12-14 增加[三稿构图检查](skills/uipicks-reference/references/three-layouts.md)、[从零探索](skills/uipicks-reference/references/fresh.md)、[行业对标](skills/uipicks-reference/references/critique.md)和[界面质感样本](skills/uipicks-reference/references/materials.md)，同时核对画板宽高、关键状态和可用性。
@@ -95,7 +110,7 @@ node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
 - `skills/uipicks-reference/references/report-template.json`：未填写的查找记录模板，不能直接当成通过的案例。
 - `skills/uipicks-reference/scripts/validate-report.cjs`：无第三方依赖的只读 Node 校验器，不联网、不抓图、不修改记录。
 - 仅使用免费、无需登录或订阅的公开来源路径；图片留在原站。
-- 不内置网站清单、图片、第三方账号、API Key 或可执行安装脚本。
+- 随包附带[离线来源目录](skills/uipicks-reference/assets/sources.json)，用于规划检索。未包含第三方账号、API Key 或自动安装脚本。
 - AI 需要自己的网页/HTTP 和看图工具；交互实测、渲染效果图或概念图分别需要对应的浏览器、渲染或图像工具。Skill 不提供这些能力，也不保证模型的审美判断质量。
 - 最新来源查询依赖 UIPicks 网站。生产接口或页面不可用时，按 Skill 指南回退到可读的来源目录并披露实际检查日期与限制；不能把安装成功当作联网检索或交互实测通过。
 
@@ -104,8 +119,7 @@ node <Skill目录>/scripts/validate-report.cjs <本次记录.json>
 ## 维护与验证
 
 ```sh
-node --test tests/check-reference-report.cjs tests/check-materials.cjs tests/check-platform.cjs
-node tests/check-fresh.cjs
+node --test tests/check-*.cjs
 ```
 
 结构与关联的回归检查覆盖未知硬条件、错图取证、原站限制、重复案例、伪补查、SPA 路由及无工具降级。测试中的 example.org 和观察内容均为虚构数据，不能冒充实际找图结果。真实任务的人工盲评流程见 [找图质量评测](tests/reference-search-evaluation.md)；没有人工标注时不报告质量提升百分比。

@@ -249,10 +249,12 @@ test('unrestricted design preflight requires a verified shortlist and an origina
 
 test('first request for three references uses the shipped deep-search template before any preference feedback', () => {
   const template = require('../skills/uipicks-reference/references/report-template.json');
+  const {researchProtocol} = require('../skills/uipicks-reference/assets/sources.json').policy;
   const report = fixture();
   report.request.text += '给我三个参考。';
   report.scope.visualPool = {...template.scope.visualPool, shortfall:'模拟来源只提供一份可核对的原图'};
-  assert.equal(report.scope.visualPool.target, 50);
+  assert.equal(researchProtocol.coverage.defaultDepth, 'deep');
+  assert.equal(report.scope.visualPool.target, researchProtocol.coverage.targetCandidates);
   assert.ok(report.scope.visualPool.target > 3);
   report.scope.stopReason = 'budget-reached';
   report.searches = report.searches.slice(0,1);
@@ -332,8 +334,8 @@ function designFixture(t){
  const visual=Object.fromEntries(['type','color','rhythm','balance'].map(k=>[k,{result:'相当',observation:k}]));
  const b={screen:'A.png',id:'B',verdict:'通过',visual};
  const r={task:'Route profile',platform:'iOS',mode:'revision',scopeReason:'fixed direction',baseline:'before.json',guide:'guide.md',sharedFiles:['theme.css'],variants:['B'],
- references:[{source:'example',image:'original.png',region:'header',takeaway:'placement'}],
- master:{...b,stateScreen:'state.png',first:'name',second:'route',gap:'bad wrap',adjustment:'group',recheck:'fits',blockers:[]},delivery:{boards:'after.json',screens:[]}};
+ references:[{source:'example',image:'original.png',region:'header',takeaway:'placement',extent:'screen',candidateId:'ref',kind:'product',platform:'iOS',state:'before hike'}],
+ master:{...b,wholeScreen:{ref:'ref',match:'trail',firstLook:'name',choice:'map second',pass:true},stateScreen:'state.png',first:'name',second:'route',gap:'bad wrap',adjustment:'group',recheck:'fits',blockers:[]},delivery:{boards:'after.json',screens:[]}};
  const ios={environment:'test fixture',textScale:'125%'};
  for (const k of ['bottom','text','sheet','icons'])ios[k]={result:'通过',operation:k,evidence:'record.txt'};
  const final={...b,difference:'hierarchy',action:'plan',iconReview:'bookmark',ios};
@@ -341,9 +343,33 @@ function designFixture(t){
  write('before.json',{artboards:[board]});
  for (const file of ['theme.css','guide.md','record.txt','original.png','state.png'])write(file,file);
  write('A.png',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9DvVQAAAAASUVORK5CYII=','base64'));
+ write('state.png',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64'));
+ r.master.modern={reviewer:'fixture',comparison:'fixture',inventory:['A.png','state.png'],frames:['A.png','state.png'].map((file,i)=>({file,role:i?'key':'main',state:file,first:'fixture',reason:'fixture',score:9,sha256:require('crypto').createHash('sha256').update(fs.readFileSync(path.join(dir,file))).digest('hex')}))};
+ require('./blind-test-fixture.cjs')(dir,r.master.modern,write);
+ r.appearanceChange=false;
+ r.userScope={request:'只改标题间距',quote:'只改标题间距',kind:'local',keep:'地图和路线',change:'间距'};
  function run(stage){write('review.json',r);write('after.json',after);return checkDesign('--'+stage,name)}
  return {r,after,final,write,run,pass(){assert.equal(run('master').status,'ready');r.delivery.screens=[final];assert.equal(run('delivery').status,'ready')}};
 }
+test('局部图、宣传图和未确认的旧示例不能作整屏对标',t=>{
+ const {r,run}=designFixture(t),ref=r.references[0];
+ ref.extent='detail'; assert.equal(run('master').status,'invalid');
+ ref.extent='screen';ref.kind='promo';assert.equal(run('master').status,'invalid');
+ ref.kind='approved';assert.equal(run('master').status,'invalid');
+ ref.approval='user chose this view';assert.equal(run('master').status,'ready');
+});
+test('视觉返工拒绝未留试排、成稿自比与未解决问题',t=>{
+ const {r,run}=designFixture(t),v=r.master.wholeScreen;
+ v.pass=false;assert.equal(run('master').status,'invalid');v.pass=true;
+ r.appearanceChange=true;assert.equal(run('master').status,'invalid');
+ v.trial='A.png';assert.equal(run('master').status,'invalid');
+ v.trial='state.png';assert.equal(run('master').status,'invalid');
+});
+test('交付只给实际复核的图片输出摘要',t=>{
+ const f=designFixture(t);f.pass();const result=f.run('delivery');
+ assert.equal(result.wholeScreen,1);assert.match(result.approvedScreens[0].sha256,/^[a-f0-9]{64}$/);
+ f.r.master.wholeScreen.firstLook='changed';assert.equal(f.run('delivery').approvedScreens,undefined);
+});
 test('缺少四项对标或有关键退步时不形成母稿凭据',t=>{
  const {r,run}=designFixture(t);const color=r.master.visual.color;
  delete r.master.visual.color; assert.equal(run('master').status,'invalid');
@@ -454,4 +480,18 @@ test('确有阻碍时仅允许有限说明，不能给缺独立判断的记录�
   assert.equal(reviewSources(report,snapshot).status,'limited');
   delete report.candidates[0].assessments;
   assert.equal(reviewSources(report,snapshot).status,'retry');
+});
+
+test('原有方向或 scopeReason 无法豁免 App 深查',t=>{
+ const f=designFixture(t),r=f.r,scope=r.userScope;
+ delete r.userScope;
+ assert.match(f.run('master').errors.join(),/检索复核/);
+ r.userScope={...scope,quote:'与用户要求无关'};
+ assert.match(f.run('master').errors.join(),/逐字/);
+ r.userScope=scope;r.appearanceChange=true;
+ assert.match(f.run('master').errors.join(),/整屏/);
+ r.appearanceChange=false;r.userScope={...scope,kind:'sources'};
+ assert.match(f.run('master').errors.join(),/限定来源/);
+ r.userScope={kind:'sources',request:'只使用 A 的图',quote:'只使用 A 的图',keep:'地图',change:'间距',sources:['A']};
+ f.pass();
 });

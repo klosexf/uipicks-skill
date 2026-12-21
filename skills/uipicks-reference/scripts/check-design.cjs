@@ -7,6 +7,41 @@ const {checkArtboards,compareManifest}=require('./check-artboards.cjs');
 const text=x=>typeof x==='string' && x.trim().length>0;
 const digest=x=>createHash('sha256').update(x).digest('hex');
 const phases=['--master','--delivery','--verify-master'];
+// Human visual judgement, bound to the images the reviewer actually saw.
+function appSurface(platform){
+  return /ios|iphone|ipad|android|harmonyos|watchos|macos|mobile|(?:^|[^a-z])app(?:$|[^a-z])|手机客户端|移动端|应用界面|手机|安卓|鸿蒙|平板/i.test(platform||'');
+}
+function checkModern(review,root,expected={}){
+  const requireVisual=(ok,msg)=>{if(!ok)throw Error('App 现代感 · '+msg)};
+  requireVisual(text(review?.reviewer)&&text(review?.comparison)&&Array.isArray(review.frames),'缺少裸屏评审人、同类实图对照或逐屏记录');
+  const dir=fs.realpathSync(root),seen=new Set(),roles=new Set();
+  const files=review.inventory;
+  requireVisual(Array.isArray(files)&&files.length>=2&&files.every(text)&&new Set(files).size===files.length,'评审前须列出要交付和核对的全部原图文件');
+  const pending=new Set(files);
+  for(const item of review.frames){
+    requireVisual(text(item?.file)&&text(item.state)&&text(item.first)&&text(item.reason),'写明文件、状态、第一眼与具体差距');
+    requireVisual(['main','key','extra'].includes(item.role)&&(!roles.has(item.role)||item.role==='extra'),'重复或未知的画面角色');
+    requireVisual(pending.delete(item.file),'未列入清单或重复评分 '+item.file);
+    const file=fs.realpathSync(path.resolve(dir,item.file));
+    requireVisual(file.startsWith(dir+path.sep)&&!path.isAbsolute(item.file),'画面须在任务目录内');
+    const bytes=fs.readFileSync(file);
+    const hash=digest(bytes);
+    requireVisual(bytes.length>=33&&bytes.toString('hex',0,8)==='89504e470d0a1a0a'&&hash===item.sha256&&!seen.has(hash),item.file+' 缺原图、重复或已换图，须重新盲评');
+    if(expected[item.role])requireVisual(file===fs.realpathSync(path.resolve(dir,expected[item.role])),'评分与实际交付图不一致');
+    roles.add(item.role);seen.add(hash);
+    const scores=[item.score];
+    if(review.independent!==undefined||item.independentScore!==undefined){
+      requireVisual(text(review.independent)&&review.independent!==review.reviewer,'缺独立评审人');
+      scores.push(item.independentScore);
+    }
+    requireVisual(item.veto!==true,'评审已否决 '+item.file);
+    for(const score of scores)requireVisual(Number.isFinite(score)&&score>=9&&score<=10,item.file+' 评分缺失或未达 9/10，打回重做，不允许取整或平均');
+  }
+  requireVisual(!pending.size,'清单有漏评画面 '+[...pending].join('、'));
+  requireVisual(roles.has('main')&&roles.has('key'),'首屏和关键操作状态都要单独打分');
+  require('./blind-review.cjs').inspect(review,dir);
+  return Math.min(...review.frames.flatMap(x=>[x.score,x.independentScore??10]));
+}
 function checkDesign(stage,filename){
   if(!phases.includes(stage)||!text(filename))throw Error('用法：node check-design.cjs --master|--delivery 评审.json');
   const dir=path.dirname(path.resolve(filename)), file=f=>path.resolve(dir,f);
@@ -85,6 +120,59 @@ function checkDesign(stage,filename){
   visual(pre.visual,pre.id);
   // Old receipts keep their original fingerprint. Every new open/fresh master is checked.
   const receipt=filename+'.master.json';
+  // Old receipts can be replayed, but cannot certify a new recommendation.
+  const full=stage==='--master'||!fs.existsSync(receipt)||JSON.parse(fs.readFileSync(receipt,'utf8')).wholeScreen===1;
+  const approvedScreens=[];
+  const app=r.surface==='app'||appSurface(r.platform)||appSurface(before.platform);
+  let researchGate={mode:'non-app'};
+  if(app||pre.modern||r.delivery?.screens?.some(s=>s.modern)){
+    try{
+      researchGate=require('./app-research.cjs').inspect(r,dir);
+      hashes.push(digest(JSON.stringify(researchGate)));
+      if(researchGate.mode==='deep'){
+        for(const [id,sha] of Object.entries(researchGate.images)){
+          const ref=r.references.find(x=>x.candidateId===id);
+          need(ref&&proof(ref.image,id)===sha,'检索入选图未绑定或已更换 '+id);
+        }
+      }
+    }catch(err){need(false,err.message)}
+  }
+  const modernScores={};
+  const fullScreen=(s,freeze)=>{
+    if(app||s.modern){
+      try{
+        need(text(s.stateScreen),s.id+' 缺 App 关键状态图');
+        modernScores[s.id]=checkModern(s.modern,dir,{main:s.screen,key:s.stateScreen});
+      }catch(err){need(false,s.id+' '+err.message)}
+    }
+    if(!full)return;
+    const a=s.wholeScreen||{},id=s.id;
+    const refs=(r.references||[]).filter(x=>text(a.ref)&&x.candidateId===a.ref);
+    const ref=refs[0];
+    const complete=refs.length===1&&ref.extent==='screen'&&text(ref.state)&&text(ref.platform)
+      &&(ref.kind==='product'||(r.mode==='revision'&&ref.kind==='approved'&&text(ref.approval)));
+    need(complete,id+' 缺同任务完整产品画面或已确认母版，局部素材不能承担整屏对标');
+    need(['match','firstLook','choice'].every(k=>text(a[k]))&&a.pass===true,id+' 须说明任务匹配、裸屏第一眼及整屏取舍，未通过先返工');
+    if(r.mode!=='revision'&&s.benchmark)need(a.ref===s.benchmark.product,id+' 任务对标与整屏来源不一致');
+    const newer=proof(s.screen,'整屏成稿');
+    if(complete)need(proof(ref.image,'整屏参照')!==newer,id+' 不能用本次成稿对标自己');
+    if(a.trial||r.appearanceChange===true){
+      const trial=proof(a.trial,id+' 视觉重做须保留同内容、同尺寸的另一版完整试排');
+      if(trial&&newer){
+        const dimensions=f=>{
+          const b=fs.readFileSync(file(f));
+          return b.length>=33&&b.toString('hex',0,8)==='89504e470d0a1a0a'&&b.toString('ascii',12,16)==='IHDR'&&b.toString('hex',16,24);
+        };
+        need(trial!==newer&&trial!==hashes[3]&&dimensions(a.trial)&&dimensions(a.trial)===dimensions(s.screen),
+          id+' 试排须独立于成稿和压力图，且 PNG 尺寸相同');
+        if(freeze)hashes.push(trial);
+      }
+    }
+    approvedScreens.push({id,sha256:newer,...(s.modern?.frames&&Array.isArray(s.modern.frames)?{
+      states:s.modern.frames.filter(v=>v.role!=='main').map(v=>({state:v.state,sha256:v.sha256}))
+    }:{})});
+  };
+  fullScreen(pre,true);
   const critique=r.mode!=='revision'&&(stage==='--master'||r.industry||!fs.existsSync(receipt)||JSON.parse(fs.readFileSync(receipt,'utf8')).benchmark);
   const compare=(s,freeze)=>{
     if(!critique)return;
@@ -109,7 +197,7 @@ function checkDesign(stage,filename){
   if(stage==='--master'&&!errors.length&&!unverified.length){
     if(delivery?.screens?.length)throw Error('先独立验收母稿，再填写交付记录');
     const tmp=receipt+'.'+process.pid+'.tmp';
-    fs.writeFileSync(tmp,JSON.stringify({fingerprint,benchmark:!!critique,checkedAt:new Date().toISOString()},null,2),{flag:'wx'});
+    fs.writeFileSync(tmp,JSON.stringify({fingerprint,benchmark:!!critique,wholeScreen:1,checkedAt:new Date().toISOString()},null,2),{flag:'wx'});
     fs.renameSync(tmp,receipt);
   }
   if(stage==='--verify-master')need(fs.existsSync(receipt)&&JSON.parse(fs.readFileSync(receipt,'utf8')).fingerprint===fingerprint,'母稿或基线有变化');
@@ -128,9 +216,14 @@ function checkDesign(stage,filename){
       need(text(screen.difference)&&text(screen.iconReview)&&text(screen.action)&&screen.verdict==='通过',id+' 逐稿复核未通过');
       if(r.material&&r.mode!=='revision')need(text(screen.materialReview),id+' 缺实际质感差异与降级复核');
       visual(screen.visual,id);
+      if(id===pre.id&&app){
+        need(!screen.modern||JSON.stringify(screen.modern)===JSON.stringify(pre.modern),'母稿现代感记录已变化');
+        need(!screen.stateScreen||screen.stateScreen===pre.stateScreen,'母稿关键状态已变化');
+      }
       if(id!==pre.id)platform.check(r,before,screen,file,need,unverified);
       else if(before.profile)need(screen.platformCheck?.report===pre.platformCheck?.report,'母稿平台记录不一致');
-      if(id!==pre.id)compare(screen,false);
+      if(id!==pre.id){compare(screen,false);fullScreen(screen,false)}
+      else if(full&&screen.wholeScreen)need(JSON.stringify(screen.wholeScreen)===JSON.stringify(pre.wholeScreen),'母稿整屏复核记录不一致');
       else if(critique&&screen.benchmark)need(JSON.stringify(screen.benchmark)===JSON.stringify(pre.benchmark),'母稿对照记录不一致');
       const sha=proof(screen.screen,id+' 截图');
       need(!outputs.has(sha),'不同构图不能交付相同的 PNG '+id);
@@ -159,11 +252,12 @@ function checkDesign(stage,filename){
       }catch(e){errors.push('三稿复看未通过 '+e.message)}
     }
   }
-  return {status:errors.length?'invalid':unverified.length?'limited':'ready',errors,unverified,
+  return {modernScores,status:errors.length?'invalid':unverified.length?'limited':'ready',errors,unverified,
+    ...(full&&stage==='--delivery'&&!errors.length?{wholeScreen:1,approvedScreens,researchGate}:{}),
     layoutPairs,materials:r.mode==='revision'?'revision':r.material?'planned':'no-plan',
     scope:'只校验关联和记录。实图、操作真实性及偏好须独立复核。'};
 }
-module.exports={checkDesign};
+module.exports={checkDesign,checkModern,appSurface};
 if(require.main===module){
   try{
     const result=checkDesign(...process.argv.slice(2));

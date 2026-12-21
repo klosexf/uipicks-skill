@@ -19,11 +19,11 @@ test('select',/start/);fresh.variants=['A'];test('start',/六选三/);fresh.vari
 fs.mkdirSync('sketch');fs.mkdirSync('screens');test('start')
 const sources=arr(8,i=>({id:'s'+i,eligible:true,materials:['screens'],url:'https://s'+i+'.example.org/'})),checkedAt='2026-12-13',searches=sources.map(({id,url},i)=>({id,sourceId:id,query:'详情',note:'synthetic',status:'ok',round:i<7?'initial':'challenge',depth:'results',url,resultUrls:[]}))
 const candidates=arr(100,i=>{const s=searches[i%8],id='c'+i,page='p'+i,img='i'+i,canonicalUrl=s.url+id; s.resultUrls.push(canonicalUrl)
- return {id,canonicalUrl,sourceId:s.id,searchId:s.id,title:id,reason:id,decision:i<3?'recommend':'alternative',evidence:[{id:page,kind:'page',location:canonicalUrl,toolRef:'stub',observation:'stub'},{id:img,kind:'image',location:canonicalUrl+'.png',toolRef:'stub',observation:'stub'}],displayEvidenceIds:[img],checks:[{conditionId:'detail',status:'pass',evidenceIds:[img]}],visualReview:{level:'original',designKey:id,imageId:img},originalCheck:{status:'opened',note:id,evidenceIds:[page]},assessments:{functional:{result:'pass',reason:'action'},aesthetic:{result:'pass',reason:'color'}}}
+ return {id,canonicalUrl,sourceId:s.id,searchId:s.id,title:id,reason:id,decision:i<4?'recommend':'alternative',evidence:[{id:page,kind:'page',location:canonicalUrl,toolRef:'stub',observation:'stub'},{id:img,kind:'image',location:canonicalUrl+'.png',toolRef:'stub',observation:'stub'}],displayEvidenceIds:[img],checks:[{conditionId:'detail',status:'pass',evidenceIds:[img]}],visualReview:{level:'original',designKey:id,imageId:img},originalCheck:{status:'opened',note:id,evidenceIds:[page]},assessments:{functional:{result:'pass',reason:'action'},aesthetic:{result:'pass',reason:'color'}}}
 })
 const rows=sources.map(({id})=>({id,role:'core',status:'case-reviewed',searchIds:[id],caseIds:candidates.filter(c=>c.sourceId===id).map(c=>c.id),reason:'mock'}))
-const report={schemaVersion:1,request:{text:task,assumptions:[],preferences:[],hardConditions:[{id:'detail',kind:'visual',origin:'explicit',text:'详情页',basis:'详情页'}]},scope:{claim:'within-reviewed-scope',description:'simulation',budget:'100',stopDetail:'comparison',stopReason:'no-better-found',gaps:[],visualPool:{target:50}},coverage:{checkedAt,conclusion:'sampled',rows},searches,candidates,recommendations:arr(3,i=>({candidateId:'c'+i,reason:'synthetic',tradeoff:'mock',region:'title',unverified:[],track:i===1?'functional':'aesthetic'})),challenge:{status:'completed',searchIds:['s7'],candidateIds:rows[7].caseIds,outcome:'kept',reason:'test'},designBasis:{areas:['detail'],style:{mode:'project',reason:'沿用原样式',selectedGuide:'/old/DESIGN.md',rules:[{section:'test',element:'detail',implementation:'test'}]},icons:{mode:'none',reason:'test'}}}
-Object.assign(fresh,{profiles:'p.json',research:'r.json',images:{c0:'0.png',c1:'1.png',c2:'2.png'}})
+const report={schemaVersion:1,request:{text:task,assumptions:[],preferences:[],hardConditions:[{id:'detail',kind:'visual',origin:'explicit',text:'详情页',basis:'详情页'}]},scope:{claim:'within-reviewed-scope',description:'simulation',budget:'100',stopDetail:'comparison',stopReason:'no-better-found',gaps:[],visualPool:{target:50}},coverage:{checkedAt,conclusion:'sampled',rows},searches,candidates,recommendations:arr(4,i=>({candidateId:'c'+i,reason:'synthetic',tradeoff:'mock',region:'title',unverified:[],track:i===1?'functional':'aesthetic'})),challenge:{status:'completed',searchIds:['s7'],candidateIds:rows[7].caseIds,outcome:'kept',reason:'test'},designBasis:{areas:['detail'],style:{mode:'project',reason:'沿用原样式',selectedGuide:'/old/DESIGN.md',rules:[{section:'test',element:'detail',implementation:'test'}]},icons:{mode:'none',reason:'test'}}}
+Object.assign(fresh,{profiles:'p.json',research:'r.json',images:{c0:'0.png',c1:'1.png',c2:'2.png',c3:'3.png'}})
 put('p.json',{sources,checkedAt});put('r.json',report)
 for(const [i,f] of Object.values(fresh.images).entries())fs.writeFileSync(f,'not image '+i)
 test('references',/fresh/)
@@ -31,6 +31,11 @@ Object.assign(report.designBasis.style,{mode:'explore',sourceId:'s0',selectedGui
 put('r.json',report)
 test('references',/原图文件/)
 Object.values(fresh.images).forEach((f,i)=>png(f,20+i))
+const sha=x=>require('node:crypto').createHash('sha256').update(x).digest('hex');
+candidates.forEach((c,i)=>c.evidence[1].sha256=sha(i<4?fs.readFileSync(fresh.images[c.id]):c.id))
+put('r.json',report)
+put('independent.json',{author:'test',reviewer:'second fixture',verdict:'pass',reportSha256:sha(fs.readFileSync('r.json')),profilesSha256:sha(fs.readFileSync('p.json')),
+ ...fill('sources deduplication relevance limits','fixture'),functional:{chosen:'c1',alternative:'c4',reason:'fixture'},aesthetic:{chosen:'c2',alternative:'c5',reason:'fixture'}})
 test('references')
 fresh.options='opt.json'
 const opts=arr(6,i=>{const image='sketch/'+i+'.png'; png(image,i); return {image,id:'sk'+i,variant:variants[i],focus:'f'+i,structure:'s'+i,action:'a',reason:'r',without:'w',functional:{id:'c1',change:'x'},aesthetic:{id:i%2?'c2':'c0',change:'y'}}})
@@ -64,7 +69,40 @@ put('mat.json',{...material,reason:'changed'});test('verify',/证据发生变化
 put('mat.json',material)
 const visual=fill('balance rhythm color type',{result:'相当',observation:'mock'}),master={id:'A',screen:'screens/A.png',stateScreen:'screens/s.png',visual,...fill('first second gap adjustment recheck','test'),blockers:[],verdict:'通过'}
 png(master.screen,7);png(master.stateScreen,8)
-const review={mode:'fresh',task,platform:'Android',variants,baseline:'baseline.json',guide:'task.json',references:Object.values(fresh.images).map(image=>({image,...fill('source region takeaway','test')})),master,fresh:'f.json',research:'r.json',profiles:'p.json'}
+function scoreFixture(s){
+ s.modern={reviewer:'fixture',comparison:'fixture only',inventory:[s.screen,s.stateScreen],frames:[s.screen,s.stateScreen].map((file,i)=>({file,role:i?'key':'main',sha256:require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex'),state:'test',first:'test',reason:'test',score:9}))}
+ require('./blind-test-fixture.cjs')(work,s.modern,(file,data)=>fs.writeFileSync(file,typeof data==='string'||Buffer.isBuffer(data)?data:JSON.stringify(data)))
+}
+scoreFixture(master)
+{
+ const {checkModern,appSurface}=require(dir+'scripts/check-design.cjs'),{appScores}=require(dir+'scripts/compare-interactions.cjs')
+ const assess=r=>checkModern(r,work,{main:master.screen,key:master.stateScreen})
+ assert.ok(appSurface('iOS')&&appSurface('Android')&&appSurface('手机')&&!appSurface('Desktop Web'))
+ const pass=structuredClone(master.modern)
+ pass.frames[0].score=10;
+ assert.equal(assess(pass),9)
+ const missingExtra=structuredClone(pass)
+ missingExtra.inventory.push('screens/extra.png')
+ assert.throws(()=>assess(missingExtra),/漏评/)
+ const veto=structuredClone(pass);veto.frames[1].veto=true
+ assert.throws(()=>assess(veto),/否决/)
+ for(const score of [8.99,11,undefined,'9',NaN,null]){
+   for(const field of ['score','independentScore']){
+     const r=structuredClone(pass);r.frames[1][field]=score;assert.throws(()=>assess(r),/9\/10/)
+   }
+ }
+ for(const corrupt of [r=>r.frames.pop(),r=>r.frames[1].sha256='old',r=>r.frames[0].file=master.stateScreen,r=>r.independent=r.reviewer]){
+  const r=structuredClone(pass);corrupt(r);assert.throws(()=>assess(r),/现代感/)
+ }
+ const model={root:work,d:{research:'r.json',profiles:'p.json',researchAudit:'independent.json',viewport:{input:'touch',width:400}},app:'app-v1'}
+ assert.throws(()=>appScores(model),/现代感/)
+ const other={screen:'screens/test2.png',stateScreen:master.stateScreen};png(other.screen,6);scoreFixture(other)
+ const hash=require('node:crypto').createHash('sha256').update(model.app).digest('hex')
+ model.d.modern={prototypeSha256:hash,A:pass,B:pass};assert.throws(()=>appScores(model),/A\/B/)
+ model.d.modern.B=other.modern;assert.deepEqual(appScores(model),{A:9,B:9})
+ model.app+='changed';assert.throws(()=>appScores(model),/原型/)
+}
+const review={researchAudit:'independent.json',mode:'fresh',task,platform:'Android',variants,baseline:'baseline.json',guide:'task.json',references:Object.values(fresh.images).map(image=>({image,...fill('source region takeaway','test')})),master,fresh:'f.json',research:'r.json',profiles:'p.json'}
 review.material=fresh.material
 put('review.json',review)
 assert.equal(checkDesign('--master','review.json').status,'invalid')
@@ -73,6 +111,8 @@ review.industry='custom'
 review.context='test'
 review.references.forEach((x,i)=>Object.assign(x,{candidateId:'c'+i,kind:i===1?'product':'style',product:'Sample',source:'https://s'+i+'.example.org/c'+i}))
 const benchmark={status:'clear',product:'c1',...fill('observed tradeoff test','mock')}
+Object.assign(review.references[1],{extent:'screen',platform:'Android',state:'detail'});
+master.wholeScreen={ref:'c1',match:'detail',firstLook:'name',choice:'secondary shortcut',pass:true};
 put('review.json',review)
 assert.equal(checkDesign('--master','review.json').status,'invalid')
 master.benchmark=benchmark
@@ -98,6 +138,7 @@ fresh.finals=Object.fromEntries(variants.map((id,i)=>{let image='screens/'+id+'.
 png(master.screen,18);test('seal',/重新验收母稿/);png(master.screen,7)
 const digest=test('seal')
 review.delivery={boards:'out.json',screens:variants.map(id=>({id,screen:fresh.finals[id].image,visual,verdict:'通过',...fill('action iconReview difference','mock')}))}
+review.delivery.screens.forEach((s,i)=>{if(i){s.stateScreen='screens/key'+i+'.png';png(s.stateScreen,32+i);scoreFixture(s)}})
 review.delivery.screens.forEach((s,i)=>s.observed={...routes[i],access:{查看详情:'首屏'}})
 review.delivery.pairs=['AB','AC','BC'].map(k=>({ids:[...k],silhouette:'差异'+k,tradeoff:'代价',verdict:'不同'}))
 put('out.json',{artboards:artboards.map(b=>({...b,output:{...target,png:fresh.finals[b.id].image},content:{reachable:true,firstVisible:true,checked:'test'}}))});put('review.json',review)
@@ -111,7 +152,7 @@ delete comparison[1].against.C
 put('compare.json',comparison);assert.equal(check(),'invalid')
 comparison[1].against.C='different'
 put('compare.json',comparison);assert.equal(check(),'invalid')
-review.delivery.screens.forEach(s=>{s.materialReview='检查差异及降级';s.benchmark=benchmark})
+review.delivery.screens.forEach(s=>{s.materialReview='检查差异及降级';s.benchmark=benchmark;s.wholeScreen=master.wholeScreen})
 review.delivery.screens[1].benchmark={...benchmark,status:'reworked',before:'screens/B.png',fix:'test',recheck:'test'}
 put('review.json',review);assert.equal(check(),'invalid')
 review.delivery.screens[1].benchmark.before='old1.png'

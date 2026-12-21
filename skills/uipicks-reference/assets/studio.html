@@ -1,0 +1,125 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>UIPicks · 项目评审</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#172f2b;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}body{height:100vh;height:100dvh;display:flex;flex-direction:column}button,a,textarea{font:inherit;color:inherit}button,a{cursor:pointer;touch-action:manipulation}button{border:none;background:none;min-height:44px;padding:0 14px;font-weight:600;border-radius:10px}button:hover{background:#e9efea}button:focus-visible,a:focus-visible{outline:3px solid #cc8420}
+header{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:9px 3%;background:#fff;border-bottom:1px solid #dde5dd}header strong{font-size:20px;letter-spacing:-.9px;font-weight:850}header strong:before{display:inline-block;content:'';width:13px;height:13px;border-radius:4px;background:#0d5542;box-shadow:4px -4px #c4e66e;margin-right:10px}nav{display:flex;gap:4px;font-size:14px}button[aria-pressed=true]{background:#e6efe7;color:#04533e}.cta,.cta:hover{background:#105741;color:white}#area{flex:1;min-height:0;position:relative}iframe,section{height:100%;width:100%;border:none;display:block}section{overflow:auto;padding:24px 3% 38px}section>div{max-width:1240px;margin:auto}h1,h2,p,figure{margin:0}h1{font-size:clamp(24px,2.25vw,34px);line-height:1.35;letter-spacing:-.8px}h2{font-size:20px}small,p{color:#4a645e}small{font-size:13px}#goal{margin:5px 0 12px}#why{font-weight:550;padding:0 0 0 12px;border-left:3px solid #84ad64;color:#1b4035}#gallery{display:flex;justify-content:space-evenly;gap:3%;margin:22px auto 14px;border-top:1px solid #d6dfd8;padding-top:15px}
+figure{flex:1;min-width:0;max-width:480px;text-align:center}img{display:block;max-width:100%;max-height:clamp(405px,calc(100dvh - 353px),780px);margin:10px auto;border-radius:14px;box-shadow:0 6px 15px #172f2b16}figcaption{font-size:16px;font-weight:650}figure button{padding:0;display:block;width:100%}figure button:hover{background:transparent}figure small{display:block;max-width:360px;margin:auto}em{font-size:12px;font-weight:600;background:#d4ef98;color:#143923;padding:3px 9px;border-radius:8px;font-style:normal;margin-left:8px}
+dialog{border:0;border-radius:20px;color:inherit;width:min(92vw,690px);padding:20px;max-height:92dvh}dialog::backdrop{background:#061713b8}dialog>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}textarea{width:100%;height:53dvh;background:#f7f9f6;resize:vertical;margin:16px 0;border-radius:12px;border:1px solid #d3e0d6;padding:15px;font-size:14px}#full{width:fit-content;max-width:98vw;padding:12px}#full img{max-width:90vw;max-height:none;border-radius:0}#full div{position:sticky;top:0;background:white}#status{font-size:13px;background:#fff0cc;color:#7c4400;padding:5px 3%}[hidden]{display:none!important}
+@media(max-width:800px){header{flex-wrap:wrap;padding:8px 12px 6px;gap:5px}nav{order:3;width:100%;justify-content:space-between;gap:0}nav button{padding:0 5px;font-size:13px}section{padding:20px 5%}#gallery{display:grid;grid-template-columns:1fr;gap:26px}figure{margin:auto;width:100%;max-width:390px}img{max-height:none;width:100%}#full img{width:auto}#why{font-size:14px}header button{font-size:14px}.cta{padding:0 12px}}
+#compare{display:none}#gallery.single figure{max-width:100%;flex:1}#gallery.single img{max-height:none}
+@media(max-width:800px){
+  #compare{display:flex;overflow:auto;border-radius:12px;background:#e5ebe5;padding:3px;gap:3px;margin-top:15px}
+  #compare button{flex:1;white-space:nowrap;font-size:14px;padding:0 8px;min-height:42px}
+  #compare [aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #152a2021}
+  #gallery{margin:10px auto;padding-top:0;border:0;gap:0;display:block}
+  #gallery figure:not(.focus){display:none}
+  #gallery figcaption{display:none}
+  #gallery img{max-height:clamp(350px,calc(100dvh - 360px),740px);width:auto;max-width:100%}
+  #gallery figure small{font-size:14px;margin-bottom:12px}
+  #gallery.single img{width:100%;height:auto}
+  #design{padding-top:14px}
+}
+#visOpen{display:flex;align-items:center;gap:8px;min-height:42px;border:1px solid #b9cac1;color:#0b543e;background:#fff;font-size:14px;white-space:nowrap}#visOpen[hidden]{display:none}#visOpen:hover{background:#e9efea}.headline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}#visual{width:min(93vw,790px);padding:14px 22px 22px}#visual h2{font-size:19px;margin:0}.vbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:26px}#vzoom{display:block;width:100%;min-width:0;padding:0;cursor:zoom-in}#vzoom:hover{background:none}#visual img{display:block;width:auto;max-height:68dvh;max-width:100%;height:auto;object-fit:contain;border-radius:11px;margin:6px auto;box-shadow:0 0 0 1px #e6e9e5}#visual .detail{padding-right:8px}#visual h3{font-size:22px;margin:8px 0;line-height:1.35}#visual p{font-size:15px;color:#394e47;margin:10px 0}#visual .muted{font-size:13px;color:#5c6e66}#visual .grade{font-size:26px;color:#0c5a42;font-weight:700;letter-spacing:-.6px}#visual .vcontrols{display:flex;justify-content:space-between;border-top:1px solid #e5e9e6;padding-top:8px;margin-top:15px}#visual button:disabled{opacity:.4;cursor:default}#visual summary{cursor:pointer;color:#174d3d}#visual details{padding-block:5px}#visual summary:focus-visible{outline:2px solid #bd812e}
+@media(max-width:660px){.headline{gap:4px}#visOpen{min-height:40px;font-size:13px;padding:0 8px}#visual{padding:10px 14px 16px}#visual .vbody{grid-template-columns:1fr;gap:8px}#visual img{max-height:43dvh}#visual h3{font-size:18px}#visual p{font-size:14px;margin:6px 0}#visual .vcontrols{position:sticky;bottom:-16px;background:#fff;padding-bottom:4px}#visual h2{font-size:17px}}
+#vbench{font-size:14px;min-height:44px;padding:7px 12px;text-align:left;color:#0b543e;background:#e9f0e9;overflow-wrap:anywhere}#visual .detail{min-width:0;overflow-wrap:anywhere}
+</style>
+<header><strong>UIPicks</strong><nav aria-label="项目内容"></nav><button class="cta" id="hand">导出评审单 ↗</button></header>
+<div id="status" hidden></div><main id="area">
+<section id="design" hidden><div><div class="headline"><h1></h1><button id="visOpen" hidden></button></div><p id="goal"></p><p id="why"></p><div id="compare" aria-label="切换改版方案"></div><div id="gallery"></div><small id="limits"></small></div></section></main>
+<dialog id="visual" aria-labelledby="vt"><div><h2 id="vt">App 现代感评分</h2><button>关闭 ×</button></div><section class="vbody" style="padding:0"><button id="vzoom" aria-label="放大当前截图"><img id="vimg" alt=""></button><div class="detail" aria-live="polite"><div class="muted" id="vnum"></div><h3 id="vstate"></h3><div class="grade" id="vgrade"></div><div id="vby" class="muted"></div><p id="vfirst"></p><p id="vreason"></p><button type="button" id="vbench" hidden></button><details><summary>对照依据与评分标准</summary><p id="vref"></p><p class="muted">10 分完全符合当代优质 App 水平，9 分只允许细微差距。低于 9 分退回重做。逐屏取低分，不取平均。</p></details><div class="vcontrols"><button id="vprev">← 上一张</button><button id="vnext">下一张 →</button></div></div></section></dialog>
+<dialog id="full"><div><h2></h2><button>关闭 ×</button></div><img alt=""></dialog>
+<dialog id="doc"><div><h2>项目评审单</h2><button>关闭 ×</button></div><p>已汇总本版结论、参考选择、交互路径和资源出处。可直接编辑后交给同事。</p><textarea aria-label="评审内容"></textarea><div><small id="notice" role="status">编辑仅在本次打开时保留。</small><div><button id="copy">复制</button><button class="cta" id="save">下载 Markdown</button></div></div></dialog>
+<script>
+'use strict';
+const d=/*UIPICKS_PROJECT*/null;
+const $=x=>document.getElementById(x),q=x=>document.querySelector(x);
+const put=(id,t)=>$(id).textContent=t;
+function el(parent,t,label){const e=document.createElement(t);if(label)e.textContent=label;parent.append(e);return e}
+document.title=d.title+' · UIPicks';
+q('h1').textContent=d.title;put('goal',d.goal);put('why',d.decision);put('limits',d.limits);
+if(d.status&&d.status!=='verified'){$('status').hidden=false;put('status','交互尚未通过浏览器验收，推荐仅供讨论。')}
+const buttons=new Map();
+function mount(id,title){
+ if($(id))return $(id);
+ const f=el($('area'),'iframe');f.hidden=true;f.id=id;f.title=title;
+ const style={
+   refs:'header .logo{display:none}header{justify-content:flex-end;height:54px}',
+   resources:'nav .logo{display:none}nav .nav{justify-content:flex-end;height:56px}',
+   interaction:'header:has(#versions[hidden]){display:none}.brand{visibility:hidden}'
+ }[id];
+ f.srcdoc=d.pages[id].replace('</style>','</style><style>'+style+'</style>');
+ return f;
+}
+// Always restore saved choices, even when the first action after reload is an export.
+if(d.pages.refs)mount('refs','参考依据');
+for(const [id,title] of d.views){
+ const b=el(q('nav'),'button',title);buttons.set(id,b);
+ b.onclick=()=>{for(const [k,v] of buttons){v.setAttribute('aria-pressed',String(k===id));if($(k))$(k).hidden=k!==id}
+ if(id!=='design')mount(id,title).hidden=false;
+ }
+}
+$('gallery').classList.toggle('single',d.images.length===1);
+for(const item of d.images){
+ const fig=el($('gallery'),'figure'),caption=el(fig,'figcaption',item.name);
+ if(item.selected)el(caption,'em','建议采用');
+ const option=el($('compare'),'button',item.name+(item.selected?' ✓':''));
+ option.onclick=()=>{
+  for(const f of $('gallery').children)f.classList.toggle('focus',f===fig);
+  for(const b of $('compare').children)b.setAttribute('aria-pressed',String(b===option))
+ };
+ if(item.selected)option.click();else option.setAttribute('aria-pressed','false');
+ const open=el(fig,'button'),im=el(open,'img');im.src=item.src;im.alt='放大查看'+item.name;
+ el(fig,'small',item.reason);
+ open.onclick=()=>{q('#full img').src=item.src;q('#full h2').textContent=item.name;$('full').showModal();$('full').scrollTop=0}
+}
+if(d.images.length&&!q('figure.focus'))q('#compare button').click();
+for(const a of document.querySelectorAll('dialog'))a.querySelector('button').onclick=()=>a.close();
+buttons.values().next().value.click();
+const frames=d.visual||[],grade=x=>Math.min(x.score,x.independent??10);
+if(frames.length){
+ let n=0;
+ function show(i){
+  if(i<0||i>=frames.length)return;
+  const x=frames[n=i];$('vimg').src=x.src;$('vimg').alt=x.label+' '+x.state;
+  put('vnum',String(i+1)+' / '+frames.length+'　'+x.label);put('vstate',x.state);
+  put('vgrade',grade(x)+' / 10');put('vby','自评 '+x.score+(x.independent!=null?'　独立复核 '+x.independent:'　仅自评'));
+  $('vbench').hidden=!d.benchmarks?.[x.benchmark];
+  if(!$('vbench').hidden){
+   put('vbench','查看 '+x.product+' 对标原图 ↗');
+   $('vbench').onclick=()=>{q('#full img').src=d.benchmarks[x.benchmark];q('#full h2').textContent=x.product+' · '+x.refDate+' · 对标原图';$('full').showModal();$('full').scrollTop=0};
+   $('vby').textContent+='　混排第 '+x.rank+' / '+x.total;
+  }
+  q('#visual details').open=false;
+  put('vfirst',x.first);put('vreason',x.reason);put('vref',x.comparison);
+  $('vprev').disabled=!n;$('vnext').disabled=n===frames.length-1;$('visual').scrollTop=0;
+ }
+ $('visOpen').hidden=false;put('visOpen','逐屏评分 · '+frames.length+' 张 ↗');
+ $('visOpen').onclick=()=>{show(0);$('visual').showModal()};
+ $('vzoom').onclick=()=>{q('#full img').src=$('vimg').src;q('#full h2').textContent=$('vimg').alt;$('full').showModal();$('full').scrollTop=0};
+ $('vprev').onclick=()=>show(n-1);$('vnext').onclick=()=>show(n+1);
+ $('visual').onkeydown=e=>{if(e.key==='ArrowRight')show(n+1);if(e.key==='ArrowLeft')show(n-1)};
+}
+const box=q('textarea');
+$('hand').onclick=()=>{
+ const text=['# '+d.title,d.goal,'## 本轮建议',d.decision,...d.summary,'## 边界',d.limits];
+ if(d.status&&d.status!=='verified')text.push('交互未通过浏览器验收，暂不定案。');
+ if(frames.length)text.push('## App 现代感评分','最低 '+Math.min(...frames.map(grade))+'/10。低于 9 分退回重做。',...frames.map(x=>'- '+x.label+' · '+x.state+'　'+grade(x)+'/10（自评 '+x.score+(x.independent!=null?'，独立复核 '+x.independent:'，仅自评')+'）'+x.reason+' '+x.comparison));
+ if(d.acceptance.length)text.push('## 验收条件',...d.acceptance.map(x=>'- [ ] '+x));
+ const board=$('refs')?.contentWindow?.uipicksBrief?.();
+ if(d.sources&&!board){
+   $('status').hidden=false;put('status','参考清单还未能读取，请打开参考依据核对后再导出。');return;
+ }
+ if(board?.warning){$('status').hidden=false;put('status',board.warning);text.push('## 清单提示',board.warning)}
+ if(d.sources)text.push('## 参考出处',...d.sources);
+ if(board)text.push('## 本轮清单',board.selection.selected.length||board.selection.rejected.length||board.selection.feedback?board.markdown:'未勾选任何细节。');
+ if(d.resources){
+  text.push('## 素材与许可');
+  for(const s of d.resources){
+   text.push('### '+s.name+' · '+(s.full?'全部符合':'部分或待核实'),s.limit,...s.items.map(([need,status,url,info])=>'- '+need+' · '+({verified:'已核对',alternative:'替代项',unknown:'待核实',missing:'未找到'})[status]+' · '+info+' '+(url||'')));
+   if(s.license)text.push('许可原文 '+s.license);
+  }
+ }
+ box.value=text.join('\n\n');$('doc').showModal();box.scrollTop=0;
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(box.value);put('notice','已复制')}catch{box.focus();box.select();put('notice','已选中，请手动复制')}};
+$('save').onclick=()=>{const a=el($('doc'),'a');a.href=URL.createObjectURL(new Blob([box.value],{type:'text/markdown;charset=utf-8'}));a.download='UIPicks-项目评审单.md';a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+</script></html>

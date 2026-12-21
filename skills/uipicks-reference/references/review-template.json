@@ -1,5 +1,6 @@
 {
   "mode": "revision",
+  "appearanceChange": false,
   "scopeReason": "",
   "industry": "",
   "context": "",
@@ -21,6 +22,9 @@
       "candidateId": "",
       "product": "",
       "kind": "",
+      "extent": "",
+      "state": "",
+      "platform": "",
       "image": "",
       "source": "",
       "region": "",
@@ -33,6 +37,7 @@
     "stateScreen": "",
     "first": "",
     "second": "",
+    "wholeScreen": {"ref":"","match":"","firstLook":"","choice":"","trial":"","pass":false},
     "materialReview": "",
     "benchmark": {
       "product": "",

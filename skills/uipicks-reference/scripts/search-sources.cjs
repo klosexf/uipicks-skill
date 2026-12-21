@@ -90,7 +90,7 @@ function rankedSources(data, params, labels=data.labels) {
     }
     if (!matchingRoutes.length && !(params.scope==='all' && !filters.length && !params.method && (!query || identity || nameText.includes(query)))) continue;
     let relevant=matchingRoutes;
-    if (matchKind==='route') relevant=matchingRoutes.filter(r=>r.matchKind==='route');
+    if (query && matchKind==='route') relevant=matchingRoutes.filter(r=>r.matchKind==='route');
     if (matchKind==='description') {
       const entrances=matchingRoutes.filter(r=>/目录|分类|首页|浏览.{0,5}库/.test(r.purpose));
       if (entrances.length) relevant=entrances;
@@ -100,17 +100,23 @@ function rankedSources(data, params, labels=data.labels) {
   return hits.sort((a,b)=>b.score-a.score || Number(eligible(b))-Number(eligible(a)) ||
     Number(usableRoutes(b).some(r=>r.kind!=='browser'))-Number(usableRoutes(a).some(r=>r.kind!=='browser')) || a.name.localeCompare(b.name,'zh-CN'));
 }
+const bundled=()=>require('node:path').join(__dirname,'../assets/sources.json');
+function validateSnapshot(data){
+  if(!data?.checkedAt||!data.labels?.materials||!Array.isArray(data.sources)||!data.sources.length||
+     data.sources.some(s=>!s.id||!Array.isArray(s.routes)))throw Error('来源目录格式不完整');
+  return data;
+}
 async function loadOnlineProfiles() {
   const url='https://www.uipicks.top/ai/source-profiles.json';
   let response;
   try {
-    response=await fetch(url,{signal:AbortSignal.timeout(15000)});
+    response=await fetch(url,{signal:AbortSignal.timeout(3500)});
   } catch {
     // System curl also honors desktop proxy settings and the OS certificate store.
     const {execFile}=require('node:child_process');
     const run=require('node:util').promisify(execFile);
     try {
-      const {stdout}=await run('curl',['--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--max-time','20',url],{maxBuffer:4*1024*1024});
+      const {stdout}=await run('curl',['--fail','--silent','--show-error','--location','--proto','=https','--proto-redir','=https','--compressed','--max-time','5',url],{maxBuffer:4*1024*1024});
       return JSON.parse(stdout);
     } catch {
       throw Error('无法读取在线来源目录。请用网页工具读取 '+url+'，再用 --profiles 指向下载的 JSON。');
@@ -119,14 +125,47 @@ async function loadOnlineProfiles() {
   if(!response.ok) throw Error('读取在线来源目录失败：HTTP '+response.status);
   return response.json();
 }
+// Keep explicit CLI constraints. Negated words are exclusions, never positive hints.
+function intent(query=''){
+  const excluded=[];
+  // Consume only explicit lists of known constraints. A comma can begin a new positive request.
+  const negative=/(?:不要|不是|不用|无需|不含|不想要|排除|别再|别|而非|不考虑|拒绝|除去|不接受|\bnot\b|\bexcept\b|\bwithout\b|\bno\b)(?:给我|给|用|推荐|想要|只给)?\s*/;
+  const term=/(?:react[ -]?native|react(?:\.js)?|vue(?:\.js)?|svelte(?:kit)?|swiftui|three\.?js|mac\s?os|mac|windows|linux|watchos|ios|iphone|android|安卓|苹果手机|手机|移动端|网页|网站模板|web|figma|svg|插画|图标|模板|源码|动画|动效|付费|登录)/;
+  const join=/\s*(?:、|和|与|以及|或者|或|及|还有|\/|&|\+|\band\b|\bor\b)\s*/;
+  const item=term.source+'(?:\\s*v?\\d+(?:\\.\\d+)*)?';
+  const list=new RegExp(negative.source+'('+item+'(?:'+join.source+item+')*)','g');
+  const q=normalize(query).replace(list,(_,s)=>{
+    excluded.push(...s.match(new RegExp(term.source,'g')));return ' '
+  });
+  const match=t=>[
+    ['macos',/\bmac(?:\s?os)?\b|苹果电脑/],['windows',/\bwindows?\b|win(?:10|11)/],['linux',/\blinux\b/],
+    ['watchos',/watchos|apple watch/],['ios',/ios|iphone|苹果手机/],['android',/android|安卓/],['web',/网页|\bweb\b/]
+  ].filter(([,re])=>re.test(t)).map(([id])=>id);
+  const blocked=match(excluded.join(' '));
+  if(excluded.some(v=>['手机','移动端'].includes(v)))blocked.push('ios','android');
+  // If a target is specified in a migration, the old stack describes the starting point.
+  const context=/(?:原来|之前|此前|以前|原先|过去|旧版|老版|曾经|起初)/.test(q)
+    ?q.split(/(?:这次|本次|现在|如今|接下来|新一版|新版|新项目|下一版|目前)/):[q];
+  const segments=context.flatMap(part=>part.split(/(?:迁移|迁|转|切换|换|改|升级)(?:至|到|成|为|用)|(?:现在|新项目)(?:准备用|采用|用)|→|->|\b(?:switch|migrate)(?:d|ing)?\s+(?:from\s+[^,，;。]*?\s+)?to\b/i)).reverse();
+  const platforms=match(segments.find(s=>match(s).length)||q).filter(id=>!blocked.includes(id));
+  const frameworks=t=>[
+    ['react-native',/react[\s-]*native/],['react',/react(?![\s-]*native)/],['vue',/vue/],
+    ['swiftui',/swiftui/],['svelte',/svelte/],['threejs',/three\.?js/]
+  ].filter(([,re])=>re.test(t)).map(([id])=>id);
+  const blockedFrameworks=frameworks(excluded.join(' '));
+  const active=frameworks(segments.find(s=>frameworks(s).length)||q);
+  return {q,excluded,platforms,blocked,frameworks:active.filter(id=>!blockedFrameworks.includes(id)),blockedFrameworks}
+}
 // A fallback can suggest sources to inspect, never promote a category to an exact hit.
 function discover(data, params) {
-  const hits=rankedSources(data, params);
+  const request=intent(params.query);
+  const hits=request.excluded.length&&!params.site&&request.q.trim()?[]:rankedSources(data, params);
   if(hits.length || !params.query || params.site) return {hits};
+  if(!request.q.trim()&&request.excluded.length)return {hits:[],excluded:request.excluded,notice:'仅含排除条件，请按需要的对象、平台或文件类型补查。'};
   const restricted=data.sources.filter(s=>!eligible(s) && sameIdentity(s,params.query))
     .map(({name,id,access})=>({name,id,reason:access?.anonymousScope || '未核实匿名入口'}));
   if(restricted.length) return {hits,restricted};
-  const q=normalize(params.query);
+  const {q,excluded,blocked,blockedFrameworks}=request;
   const suggestions=[];
   const suggest=(filters,reason)=>{
     const matches=rankedSources(data,filters);
@@ -134,34 +173,91 @@ function discover(data, params) {
   };
   const short=q.replace(/(?:的)?(?:界面|页面|样式|实例|案例|设计图|参考图)$/,'').trim();
   if(short && short!==q)suggest({...params,query:short},'缩短描述后复查');
-  const ios=/ios|iphone|苹果手机/.test(q), android=/android|安卓/.test(q);
-  const platforms=params.platform?[params.platform]:ios||android?[...(ios?['ios']:[]),...(android?['android']:[])]:
-    /手机|移动端|app|徒步|路线|弹层|筛选/.test(q)?['ios','android']:[undefined];
-  const material=params.material || (/图标/.test(q)?'icons':/配色/.test(q)?'palettes':/旋钮|组件|表格|弹层|抽屉/.test(q)?'components':'screens');
-  for(const platform of platforms){
+  const frameworks=params.framework?[params.framework]:request.frameworks.filter(v=>data.labels.frameworks?.[v]);
+  const framework=frameworks[0];
+  const material=params.material||(/图标|icons?\b/.test(q)?'icons':/插画|插图|illustration/.test(q)?'illustrations':
+    /页面截图|真实截图|整屏|应用截图/.test(q)?'screens':/配色|色板|palette/.test(q)?'palettes':/模板|template/.test(q)?'templates':/组件|选择器|控件|旋钮|表格|弹层|抽屉|component|picker/.test(q)?'components':
+    /动效|动画|motion/.test(q)?'motion':framework&&/源码|代码|实现/.test(q)?'components':'screens');
+  const output=params.output||(/svg/.test(q)&&data.labels.outputs?.svg?'svg':
+    /源码|源代码|代码|source code/.test(q)&&data.labels.outputs?.code?'code':
+    /figma/.test(q)&&data.labels.outputs?.figma?'figma':undefined);
+  // An app using portable assets need not pull its assets from a mobile UI gallery.
+  const portable=['palettes','illustrations','icons'].includes(material)||output==='svg';
+  const platforms=params.platform?[params.platform]:!portable&&request.platforms.length?request.platforms:
+    !portable&&/手机|移动端|app|徒步|路线|弹层|筛选/.test(q)?['ios','android'].filter(x=>!blocked.includes(x)):[undefined];
+  if(!params.material&&/字体库|中文字体|衬线字体|字库|font family/.test(q)&&!framework)return {hits,excluded,notice:'目录没有独立字体分类，需补查原始字库与许可。'};
+  for(const platform of platforms)for(const fw of frameworks.length?frameworks:[undefined]){
     const filters={...params,query:'',material};
+    if(fw)filters.framework=fw;
+    if(output)filters.output=output;
     if(platform)filters.platform=platform;
-    suggest(filters,'按平台与素材类型进入原站，用原需求逐件核对');
+    suggest(filters,'按已有条件进入原站，用原需求逐件核对');
   }
-  return {hits,suggestions};
+  return {hits,suggestions,...(excluded.length?{excluded}:{}),...(blockedFrameworks.length&&!framework?{notice:'框架仅有排除条件，入选前须逐项核对。'}:{})};
+}
+// The discovery pass only produces leads. Never count a site profile as a verified asset.
+function researchPlan(data,params,result=discover(data,params)){
+  const queue=new Map(),request=intent(params.query);
+  function collect(sources){
+    for(const s of sources){
+      if(!eligible(s)) continue;
+      const entry=queue.get(s.id)||{id:s.id,name:s.name,url:s.url,routes:[]};
+      for(const {url,purpose,scopes} of s.matchingRoutes){
+        if(!scopes.some(sc=>!['platforms','frameworks'].some(key=>{
+          const blocked=key==='platforms'?request.blocked:request.blockedFrameworks;
+          return sc[key]?.length&&sc[key].every(x=>blocked.includes(x))
+        })))continue;
+        if(!entry.routes.some(r=>r.url===url && r.purpose===purpose))entry.routes.push({url,purpose});
+      }
+      if(entry.routes.length)queue.set(s.id,entry);
+    }
+  }
+  collect(result.hits);
+  for(const suggestion of result.suggestions||[])collect(rankedSources(data,suggestion.filters));
+  // Some icon catalogs advertise SVG in a verified route but do not tag that format.
+  // Never loosen explicit CLI filters, and never label these leads as matches.
+  if(!params.output&&!result.restricted&&/svg/i.test(request.q)&&/图标|icons?/i.test(request.q)&&(!params.material||params.material==='icons')){
+    for(const source of rankedSources(data,{...params,query:'',material:'icons',framework:params.framework||request.frameworks[0]})){
+      if(queue.has(source.id))continue;
+      const routes=source.matchingRoutes.filter(r=>/svg/i.test(r.purpose+' '+(r.notes||'')));
+      if(!routes.length)continue;
+      collect([{...source,matchingRoutes:routes}]);
+      if(queue.has(source.id))queue.get(source.id).reason='入口提及 SVG，缺少格式标签，须核对原件';
+    }
+  }
+  return {query:params.query,checkedAt:data.checkedAt,filters:(result.suggestions||[]).map(s=>s.filters),excluded:request.excluded,notice:result.notice,status:'unverified',total:queue.size,leads:[...queue.values()]};
 }
 async function main(argv) {
   const {values,positionals}=require('node:util').parseArgs({args:argv,allowPositionals:true,options:
-    Object.fromEntries(['profiles','site','limit','offset','method',...Object.keys(facets)].map(key=>[key,{type:'string'}]))});
+    {plan:{type:'boolean'},offline:{type:'boolean'},snapshot:{type:'string'},...Object.fromEntries(['profiles','site','limit','offset','method',...Object.keys(facets)].map(key=>[key,{type:'string'}]))}});
+  const {plan,offline,snapshot}=values; delete values.plan;delete values.offline;delete values.snapshot;
   const query=positionals.join(' ').trim(), limit=Number(values.limit ?? 10), offset=Number(values.offset ?? 0);
   if ((!query && !values.site && !Object.keys(facets).some(k=>values[k]) && !values.method) || [...query].length>200 ||
       !Number.isSafeInteger(limit) || limit<1 || limit>50 || !Number.isSafeInteger(offset) || offset<0) throw Error('需要查询词或筛选条件。limit 为 1–50，offset 为非负整数。');
-  let data;
-  if (values.profiles) data=JSON.parse(require('node:fs').readFileSync(values.profiles,'utf8'));
-  else data=await loadOnlineProfiles();
+  const fs=require('node:fs');
+  let data,source=values.profiles?'provided':offline?'bundled':'online';
+  if(source==='online'){
+    try{data=validateSnapshot(await loadOnlineProfiles())}
+    catch{source='fallback'}
+  }
+  if(!data)data=validateSnapshot(JSON.parse(fs.readFileSync(values.profiles||bundled(),'utf8')));
+  if(source==='fallback')console.error('在线读取失败，已使用包内 '+data.checkedAt+' 的目录。入口需重新核对。');
+  if(snapshot)fs.writeFileSync(snapshot,JSON.stringify(data)+'\n',{flag:'wx'});
+  const catalog={source,checkedAt:data.checkedAt,sites:data.sources.length};
   for (const [key,facet] of Object.entries({...facets,method:'methods'})) {
     if(values[key] && !Object.hasOwn(data.labels[facet],values[key])) throw Error('无效的 '+key+' 筛选');
   }
-  const {hits,...fallback}=discover(data,{...values,query});
-  console.log(JSON.stringify({query,...fallback,checkedAt:data.checkedAt,total:hits.length,nextOffset:offset+limit<hits.length?offset+limit:null,
+  const result=discover(data,{...values,query});
+  if(plan){
+    if(values.limit||values.offset)throw Error('--plan 输出全部去重线索，不接受 limit 或 offset');
+    console.log(JSON.stringify({...researchPlan(data,{...values,query},result),catalog},null,2));
+    return;
+  }
+  const {hits,...fallback}=result;
+  console.log(JSON.stringify({query,catalog,...fallback,checkedAt:data.checkedAt,total:hits.length,nextOffset:offset+limit<hits.length?offset+limit:null,
     sources:hits.slice(offset,offset+limit).map(s=>({id:s.id,name:s.name,url:s.url,matchKind:s.matchKind,summary:s.summary,routes:s.matchingRoutes.map(r=>({url:r.url,purpose:r.purpose,matchKind:r.matchKind,scopes:r.scopes})),access:s.access}))},null,2));
 }
 if(typeof module!=='undefined' && module.exports) {
-  module.exports={discover,rankedSources,usableRoutes,eligible};
+  module.exports={discover,rankedSources,usableRoutes,eligible,researchPlan};
   if(require.main===module)main(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1;});
 }
