@@ -65,7 +65,14 @@
 <details><summary>对照条件、参考来源与未测范围</summary><div class="detail" id="sources"></div></details>
 </div></main><footer><span>UIPicks &nbsp; / &nbsp; 本地交互原型</span><span>步数只描述指定任务。耗时、偏好与转化率仍需用户测试。</span></footer>
 <script>
-const {plan:p,app,results:r}=/*UIPICKS_DATA*/null;
+const payload=/*UIPICKS_DATA*/null;
+if (!payload?.plan?.tasks?.length || !payload.app || !payload.results) {
+  const empty=document.createElement('main');
+  empty.style.cssText='display:block;max-width:560px;margin:12vh auto;padding:24px;line-height:1.65';
+  empty.innerHTML='<strong>UIpicks</strong><h1 style="font-size:24px;margin:24px 0 12px">还没有可对比的交互方案</h1><p>请先提供想对比的两种操作方式，再让 AI 生成可试用的方案。</p><a style="color:#12513e;text-decoration:underline" href="../references/compare-interactions.md">查看生成指南</a>';
+  document.body.replaceChildren(empty);
+} else {
+const {plan:p,app,results:r}=payload;
 const $=id=>document.getElementById(id), put=(id,s)=>$(id).textContent=s;
 function add(el,tag,s,cls){const child=document.createElement(tag);if(s)child.textContent=s;if(cls)child.className=cls;el.append(child);return child}
 const ids=['A','B'], panels={}, choices=[],view=p.viewport;
@@ -252,5 +259,6 @@ const info=$('sources');
 for(const s of ['共同起点 · '+p.start,'对比变量 · '+p.variable,'保持一致 · '+p.constants,'范围 · '+p.limits,p.sourceGap])if(s)add(info,'p',s);
 for(const s of p.sources){
  const line=add(info,'p'),link=add(line,'a',s.name+' ↗');link.href=s.url;link.rel='noreferrer';link.target='_blank';add(line,'span','　'+s.evidence)
+}
 }
 </script></body></html>

@@ -31,6 +31,12 @@ dialog{border:0;border-radius:20px;color:inherit;width:min(92vw,690px);padding:2
 <script>
 'use strict';
 const d=/*UIPICKS_PROJECT*/null;
+if (!Array.isArray(d?.views) || !d.views.length || !d.pages) {
+  const empty=document.createElement('main');
+  empty.style.cssText='display:block;max-width:560px;margin:12vh auto;padding:24px;line-height:1.65';
+  empty.innerHTML='<strong>UIpicks</strong><h1 style="font-size:24px;margin:24px 0 12px">还没有可评审的项目</h1><p>请先提供项目目标和参考材料，再让 AI 生成项目评审页。</p><a style="color:#12513e;text-decoration:underline" href="../references/studio.md">查看生成指南</a>';
+  document.body.replaceChildren(empty);
+} else {
 const $=x=>document.getElementById(x),q=x=>document.querySelector(x);
 const put=(id,t)=>$(id).textContent=t;
 function el(parent,t,label){const e=document.createElement(t);if(label)e.textContent=label;parent.append(e);return e}
@@ -122,4 +128,5 @@ $('hand').onclick=()=>{
 };
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(box.value);put('notice','已复制')}catch{box.focus();box.select();put('notice','已选中，请手动复制')}};
 $('save').onclick=()=>{const a=el($('doc'),'a');a.href=URL.createObjectURL(new Blob([box.value],{type:'text/markdown;charset=utf-8'}));a.download='UIPicks-项目评审单.md';a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+}
 </script></html>

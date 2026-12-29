@@ -77,6 +77,7 @@ dialog.large{width:min(1100px,96vw)}dialog.large #body{padding:10px;text-align:c
 <div class="buttons"><button class="text" id="method">筛选依据</button><button class="btn primary" id="basket">改版清单 <b id="num">0</b></button></div>
 </header>
 <div class="head"><div><h1 id="title"></h1><p id="goal"></p></div><div class="counter" id="stats"></div></div>
+<p id="board-help" hidden><a href="../references/page-references.md">查看参考板生成指南</a></p>
 <div class="layout">
 <nav class="rail" aria-label="选择页面参考"><div class="navHead"><strong>参考原图</strong><small id="amount"></small></div>
 <div class="tracks"><button data-track="all">全部</button><button data-track="functional">功能</button><button data-track="aesthetic">视觉</button></div>
@@ -102,6 +103,16 @@ dialog.large{width:min(1100px,96vw)}dialog.large #body{padding:10px;text-align:c
 <script>
 'use strict';
 const data=/*UIPICKS_PAGE_DATA*/null;
+if(!Array.isArray(data?.items) || !data.items.length){
+  for(const node of document.querySelectorAll('header .buttons,.counter,.layout,footer'))node.hidden=true;
+  document.getElementById('title').textContent='参考板还没有内容';
+  document.getElementById('goal').textContent='你打开的是空白模板。请用 UIpicks Skill 根据参考图片和设计说明生成参考板，再打开生成的 HTML 文件。';
+  document.getElementById('board-help').hidden=false;
+}else{
+  startBoard(data);
+}
+
+function startBoard(data){
 const items=data.items,$=id=>document.getElementById(id),put=(id,str)=>$(id).textContent=str;
 const add=(parent,tag,content,cl)=>{const e=document.createElement(tag);if(cl)e.className=cl;if(content!=null)e.textContent=content;parent.append(e);return e};
 const button=(parent,name,action,cl)=>{const e=add(parent,'button',name,cl);e.onclick=action;return e};
@@ -370,4 +381,5 @@ document.addEventListener('keydown',e=>{if(modal.open||e.altKey||e.ctrlKey||e.me
  if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('prev').click()
 });
 pick(items[0]);
+}
 </script></body></html>
