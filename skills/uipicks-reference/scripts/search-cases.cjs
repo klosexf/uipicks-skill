@@ -1,18 +1,20 @@
 'use strict';
 
-// Read only the public case API. The website owns semantic matching and ranking.
+// Use the existing public catalogue. The same policy also runs server-side for
+// callers without Node. Keeping the client independent allows staggered releases.
+const {analyze,discover,pageSize} = require('./case-intent.cjs');
 const {parseArgs} = require('node:util');
 const production = 'https://www.uipicks.top';
 const kinds = ['component', 'block', 'template', 'motion'];
 const validId = id => typeof id === 'string' && /^[A-Za-z0-9-]{1,128}$/.test(id);
 const options = {
   ...Object.fromEntries(['base-url','id','kind','tech','platform','source','limit','offset'].map(name=>[name,{type:'string'}])),
-  plan:{type:'boolean'}, compose:{type:'boolean'}, part:{type:'string', multiple:true}
+  raw:{type:'boolean'}, plan:{type:'boolean'}, compose:{type:'boolean'}, part:{type:'string', multiple:true}
 };
 
 function plan(args) {
   const {values, positionals} = parseArgs({args, options, allowPositionals:true});
-  const {'base-url':base=production, id, plan:dryRun, compose, part=[], kind, ...filters} = values;
+  const {'base-url':base=production, id, plan:dryRun, compose, raw, part=[], kind, ...filters} = values;
   const host = new URL(base);
   if (host.username || host.password || host.pathname!=='/' || host.search || host.hash ||
       (host.origin!==production && !(host.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(host.hostname)))) {
@@ -53,7 +55,7 @@ function plan(args) {
   } else if (compose) {
     for (const type of kinds) add(type,q);
   } else add(kind,q);
-  return {dryRun, compose:!!compose || !!part.length, queries:[...queries.values()]};
+  return {dryRun, raw, compose:!!compose || !!part.length, queries:[...queries.values()]};
 }
 
 async function read(query,id,request) {
@@ -82,25 +84,50 @@ async function read(query,id,request) {
   return result;
 }
 
+function windowRequest(query,q,offset,limit,inferred){
+  const u=new URL(query.url);
+  for(const [key,value] of Object.entries(inferred||{}))u.searchParams.set(key,value);
+  u.searchParams.set('q',q);
+  u.searchParams.set('limit',limit);
+  u.searchParams.set('offset',offset);
+  return {...query,q,offset,limit,url:u.href};
+}
+
 async function run(args, request=globalThis.fetch) {
-  const {dryRun,compose,id,queries} = plan(args);
-  if (dryRun) return {status:'planned',queries};
+  const {dryRun,raw,compose,id,queries} = plan(args);
+  const smart=query=>!raw&&!id&&!!query.q;
+  if (dryRun) return {status:'planned',queries:queries.map(query=>{
+    if(!smart(query))return query;
+    const intent=analyze(query.q,query);
+    const start=Math.floor(Number(query.offset||0)/pageSize)*pageSize;
+    const firstRequest=windowRequest(query,query.q,intent.requirePreview?0:start,pageSize,intent.inferred).url;
+    return {...query,intent,firstRequest};
+  })};
   const searches = [], items = new Map();
   for (const query of queries) {
+    let attempted=query;
+    const requests=[];
     try {
-      const page = await read(query,id,request);
-      if (!compose) return {...page,status:'unverified',requestUrl:query.url};
+      const page = smart(query)?await discover({
+        q:query.q,offset:Number(query.offset||0),limit:Number(query.limit||10),filters:query
+      },async (text,offset,limit,inferred)=>{
+        attempted=windowRequest(query,text,offset,limit,inferred);
+        requests.push(attempted.url);
+        return read(attempted,undefined,request);
+      }):await read(query,id,request);
+      if(page.search)page.search.attempts.forEach((step,i)=>{step.url=requests[i]});
+      if (!compose) return {...page,status:'unverified',requestUrl:requests[0]||query.url};
       const {results,total,limit,offset,next} = page;
       if (searches.length && page.catalogVersion!==searches[0].catalogVersion)
         throw Error('目录版本已变更，请先核对各路数据的版本。');
-      searches.push({...query,catalogVersion:page.catalogVersion,total,limit,offset,next,ids:results.map(item=>item.id)});
+      searches.push({...query,catalogVersion:page.catalogVersion,total,limit,offset,next,ids:results.map(item=>item.id),...(page.search?{search:page.search}:{})});
       for (const item of results) if (!items.has(item.id)) items.set(item.id,item);
     } catch (error) {
       // A missing endpoint is not an empty result. Keep successful pages and stop on failure.
       const diagnostic = error instanceof SyntaxError ? '响应不是 JSON' : error.message;
       return {
         status:searches.length?'partial':'unavailable',error:diagnostic,
-        failed:query,pending:queries.slice(searches.length+1),searches,results:[...items.values()],
+        failed:attempted,original:query,requests,pending:queries.slice(searches.length+1),searches,results:[...items.values()],
         fallback:{directory:production+'/ai/directory.html', script:'scripts/search-sources.cjs', snapshot:'assets/sources.json',
           note:'本次查询未完成。先核对请求、ID 和访问条件，可改查来源网站并打开原作。来源线索和已取候选均待核验。'}
       };

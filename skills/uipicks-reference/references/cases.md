@@ -18,10 +18,13 @@
 
 ## 直接查案例
 
-以 Skill 目录为起点，有 Node.js 18+ 时运行[只读脚本](../scripts/search-cases.cjs)。AI 将自然语言拆成短词和条件，网站处理同义词、纠错和排序。不要把长篇需求全塞入一个查询。例子各自独立。
+以 Skill 目录为起点，有 Node.js 18+ 时运行[只读脚本](../scripts/search-cases.cjs)。每次给出一个公开需求短句，保留动作、对象和限制。目录负责语义搜索，脚本在此基础上识别需求、尝试替代表达和排序。多个场景分开检索。例子各自独立。
 
 ```sh
-node scripts/search-cases.cjs "点一下有水波"
+node scripts/search-cases.cjs "能添加附件的 AI 输入框" --kind component
+node scripts/search-cases.cjs "带插画的注册页" --kind template
+node scripts/search-cases.cjs "点一下有水波" --kind motion --tech React
+node scripts/search-cases.cjs "点一下有水波" --kind motion --raw
 node scripts/search-cases.cjs "AI 输入框" --kind component --tech React --platform Web
 node scripts/search-cases.cjs "定价" --kind block --limit 20 --offset 20
 node scripts/search-cases.cjs "登录" --kind template
@@ -29,6 +32,16 @@ node scripts/search-cases.cjs "鼠标跟随" --kind motion
 node scripts/search-cases.cjs --id beam
 ```
 
+### 如何读检索结果
+
+1. 先看 `search.intent` 的对象、需求词、推断的技术栈或平台以及 `unparsed`。识别范围以[检索规则](../scripts/case-intent.cjs)为准。明确的限制使用 `--tech`、`--platform`、`--source` 和 `--kind` 传入。若有 `conflict` 或原句有排除条件，检查冲突，不要用不满足要求的备选填数。
+2. 看 `search.attempts` 逐条记录原词、替代词、查询地址和数量。原词查不到时最多再尝试两种表达。例如「图文登录页」可拆成「登录页 图文」。「能加附件的聊天输入框」可以改查「AI 输入框 附件栏」，再从标题或操作提示里寻找附件线索。带限定词的补查只保留满足全部线索的候选，单次最多查看前 50 条。`partialEvidence` 表示还有未筛选的候选。需要继续时用替代词加 `--raw` 翻页核对，保留所有硬条件。若服务报错、目录换版或翻过末页，不自动放宽搜索。
+3. 看 `search.matchedQuery` 和 `recovered` 判断最终命中的词与是否经过换词。`search.matches` 记录每项的预览类型和需求线索。组合查询分别看 `searches[].search`。多个操作要在同一案例里验证，不能把两条案例的能力拼成一条。标题和提示里的词只证明有线索。
+4. 在目录每 50 项内依相关程度、要求的动作与预览类型重排，保留唯一精确标题，优先站内演示。静态图、录屏、外嵌演示和来源链接仍可作为参考。明确要求截图、录屏或可交互的短句会按对应类型筛选。实际点击、触摸、输入效果和使用许可要另外验证。
+
+### 分页与兼容
+
+- `--raw` 原样使用目录检索和排序，适合对比与排错。`--plan` 只输出计划和备选词，不联网。有 Node 时优先用脚本按原句和 `--offset` 继续翻页。没有 Node 时，支持该模式的网站可用 `/api/cases?mode=smart&q=图文登录页&kind=template`，按返回的 `next` 翻页。旧站点可使用原始接口和脚本计划中的备选词。若本机 Node 缺少签发者证书，按本机配置补充可信证书，保留 HTTPS 校验。
 - 单路结果看 `results`、`total` 和 `next`。每次 `--limit` 为 1 到 50 条，按返回的 `offset + limit` 继续同一查询。翻页和回查详情时核对 `catalogVersion`，不同版本的结果分开记录。需要指定来源时用 `--source "Magic UI"`。取详情用结果的稳定 `id`，读取返回的 `case`。用户给出站内体验链接时，先核对其中的案例 ID 和标题。不要按当前排序猜测原来第几项。
 - 没有脚本环境时，直接 GET [案例接口](https://www.uipicks.top/api/cases)，可选查询参数为 `q`、`kind`、`tech`、`platform`、`source`、`limit` 和 `offset`，用 UTF-8 URL 编码。详情为 `/api/cases/{id}`。脚本加 `--plan` 只列出拟用网址，方便改用已有网页工具。仅在已知本地测试站验证时指定 `--base-url http://127.0.0.1:端口`。
 - 成功返回 `unverified` 表示取得候选，仍待核验。空结果先保留硬条件，换同义词和不同入口，必要时到原站补查。API 失败、旧站没有此接口或多路中断时，脚本以非零状态退出，查看 `error`、`failed`、`pending` 和已取得的结果。不要把失败计为零命中。无新接口时先查[站内组件库](https://www.uipicks.top/components/)或沿用[来源脚本](../scripts/search-sources.cjs)的 `--plan` 深入原站。离线时用其 `--offline` 标明来源快照日期。来源快照、`/api/sources` 和旧 `/api/search` 都不能证明案例库当前覆盖或实际交互。

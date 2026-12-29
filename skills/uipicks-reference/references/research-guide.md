@@ -5,6 +5,8 @@
 ## 开始查找
 
 - [案例检索指南](https://www.uipicks.top/skills/uipicks-reference/references/cases.md)
+- 需求短句 https://www.uipicks.top/api/cases?mode=smart&q=图文登录页&kind=template
+- 案例脚本默认解析对象与操作，零命中后尝试换词，优先相关的站内演示。核对每路 search.attempts 和 search.matches，再操作演示确认细节。用 --raw 对照原目录。
 - 案例检索 https://www.uipicks.top/api/cases?q=涟漪&kind=component&tech=React
 - 案例详情 https://www.uipicks.top/api/cases/{id}
 - 来源目录：https://www.uipicks.top/ai/directory.html
